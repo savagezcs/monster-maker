@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a1d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Monsters">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Monster Maker</title>
+<style>
+/* =====================================================================
+   STYLES  (dark arena theme)
+   ===================================================================== */
+:root { --ink:#f4f1ff; --muted:#a9a3c9; --panel:rgba(255,255,255,.07); --line:rgba(255,255,255,.14); --kc:#7b5cff;
+  --fd:'Bahnschrift','Segoe UI',system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+html, body { margin:0; height:100%; overflow:hidden; color:var(--ink); font-family:'Segoe UI',system-ui,sans-serif;
+  background: radial-gradient(ellipse at 50% 125%, #4a2391 0, transparent 55%),
+              radial-gradient(ellipse at 0% 0%, #1b2f7a 0, transparent 45%),
+              radial-gradient(ellipse at 100% 10%, #5a1a5e 0, transparent 40%), #0c0a1d; }
+body::before { content:''; position:fixed; inset:0; pointer-events:none; opacity:.5;
+  background-image: radial-gradient(1.5px 1.5px at 10% 20%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 30% 70%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 70% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 85% 80%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 50% 50%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 92% 45%, #fff 50%, transparent 51%);
+  background-size: 420px 300px; }
+#app { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; gap:1.4vh;
+  padding:max(1.6vh, env(safe-area-inset-top)) max(1.6vw, env(safe-area-inset-right)) max(1.6vh, env(safe-area-inset-bottom)) max(1.6vw, env(safe-area-inset-left)); }
+html, body { touch-action:manipulation; overscroll-behavior:none; -webkit-touch-callout:none; -webkit-user-select:none; }
+#app.shake { animation: shake .4s; }
+input { font:inherit; user-select:text; }
+b { color:#fff; }
+
+/* ---------- common pieces ---------- */
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+.btn { font-family:var(--fd); font-weight:700; text-transform:uppercase; letter-spacing:1px; border:none; border-radius:14px;
+  padding:.45em 1.2em; font-size:clamp(16px,2vw,28px); color:#fff; cursor:pointer;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 75%, #fff), var(--kc));
+  box-shadow:0 5px 0 color-mix(in srgb, var(--kc) 55%, #000), 0 10px 22px rgba(0,0,0,.35); transition:transform .1s, filter .1s;
+  text-shadow:0 2px 0 rgba(0,0,0,.25); }
+.btn:hover { filter:brightness(1.1); transform:translateY(-2px); }
+.btn:active { transform:translateY(4px); box-shadow:0 1px 0 color-mix(in srgb, var(--kc) 55%, #000); }
+.btn.go { --kc:#1fbf5b; }
+.btn.gray { --kc:#5d5779; }
+.btn.small { font-size:clamp(14px,1.6vw,22px); padding:.35em .9em; }
+.btn.huge { font-size:clamp(28px,4.4vw,64px); padding:.25em 1.4em; border-radius:20px; }
+.btn[disabled] { opacity:.35; pointer-events:none; }
+.corner-btn { position:absolute; top:1.4vh; right:1.2vw; z-index:50; width:44px; height:44px; border-radius:12px;
+  border:1px solid var(--line); background:rgba(255,255,255,.08); color:#fff; font-size:22px; cursor:pointer; }
+.title { font-family:var(--fd); font-weight:700; font-size:clamp(40px,7vw,100px); margin:0; letter-spacing:4px; line-height:1;
+  background:linear-gradient(90deg,#ff5fa2,#ffb800 50%,#5ef1ff); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 24px rgba(255,95,162,.35)); cursor:default; }
+.tagline { font-family:var(--fd); color:var(--muted); letter-spacing:6px; text-transform:uppercase; font-size:clamp(12px,1.5vw,20px); margin-top:-.6vh; }
+.topbar { width:100%; display:flex; align-items:center; gap:1.2vw; }
+.topbar .grow { flex:1; }
+.who { display:flex; align-items:center; gap:.5em; font-family:var(--fd); font-weight:700; font-size:clamp(20px,2.6vw,36px); }
+.avatar { width:1.9em; height:1.9em; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; flex:none;
+  background:linear-gradient(135deg, color-mix(in srgb, var(--kc) 70%, #fff), var(--kc)); box-shadow:0 0 0 3px rgba(255,255,255,.15), 0 0 18px color-mix(in srgb, var(--kc) 60%, transparent); }
+.rank { font-family:var(--fd); font-size:.55em; padding:.15em .6em; border-radius:999px; background:rgba(255,255,255,.1); color:#ffd36b; letter-spacing:1px; }
+.hint { font-family:var(--fd); color:var(--muted); font-size:clamp(14px,1.6vw,22px); display:flex; align-items:center; gap:.6em; }
+.progress { width:14vw; height:10px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; }
+.progress > div { height:100%; background:linear-gradient(90deg,#ffb800,#ff5fa2); }
+.elchip { display:inline-flex; align-items:center; gap:.3em; padding:.1em .6em; border-radius:999px; font-family:var(--fd); font-weight:700; color:#fff; font-size:.8em; }
+
+/* ---------- kid tiles (home / pick) ---------- */
+.kid-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1.4vw; width:100%; flex:1; min-height:0; }
+.kid-tile { position:relative; border-radius:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8vh;
+  cursor:pointer; padding:1.5vh 1vw; min-height:0; transition:transform .15s, box-shadow .15s; overflow:hidden;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 22%, transparent), rgba(255,255,255,.04)); border:1px solid color-mix(in srgb, var(--kc) 50%, transparent); }
+.kid-tile:hover { transform:translateY(-5px); box-shadow:0 0 30px color-mix(in srgb, var(--kc) 45%, transparent); }
+.kid-tile .avatar { font-size:clamp(26px,3.6vw,52px); }
+.kid-tile.disabled { opacity:.25; pointer-events:none; }
+.kname { font-family:var(--fd); font-weight:700; font-size:clamp(20px,2.4vw,34px); }
+.kstars { font-family:var(--fd); font-size:clamp(15px,1.7vw,24px); color:#ffd36b; display:flex; gap:.6em; align-items:center; }
+.mini-mons { display:flex; height:14vh; gap:2px; }
+.mini-mons svg { height:100%; width:auto; }
+.empty-plus { font-size:6vh; opacity:.5; }
+
+/* ---------- setup ---------- */
+.setup-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1.4vw; width:100%; flex:1; min-height:0; }
+.kid-setup { border-radius:20px; padding:1.4vh 1vw; display:flex; flex-direction:column; align-items:center; justify-content:space-around; gap:1vh;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 22%, transparent), rgba(255,255,255,.04)); border:1px solid color-mix(in srgb, var(--kc) 50%, transparent); min-height:0; }
+.kid-setup .avatar { font-size:min(4.6vw,7vh); }
+.name-in { width:100%; font-family:var(--fd); font-size:min(2.4vw,4vh); font-weight:700; text-align:center; border:1px solid var(--line);
+  border-radius:12px; padding:.2em; color:#fff; background:rgba(0,0,0,.3); }
+.choice-row { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; }
+.chip { width:min(3.2vw,5.2vh); height:min(3.2vw,5.2vh); border-radius:10px; border:2px solid transparent; padding:0; cursor:pointer;
+  font-size:min(1.8vw,2.9vh); background:rgba(255,255,255,.08); display:flex; align-items:center; justify-content:center; }
+.chip.on { border-color:#fff; box-shadow:0 0 12px rgba(255,255,255,.5); }
+.setup-title .title { font-size:min(6vw,9vh); }
+
+/* ---------- lair ---------- */
+.mon-row { display:flex; gap:1.8vw; flex:1; align-items:stretch; justify-content:center; width:100%; min-height:0; }
+.mon-card { position:relative; border-radius:20px; width:28vw; display:flex; flex-direction:column; align-items:center; gap:.8vh; padding:1.4vh 1.2vw;
+  cursor:pointer; transition:transform .15s; min-height:0;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 18%, transparent), rgba(255,255,255,.04)); border:1px solid color-mix(in srgb, var(--kc) 45%, transparent); }
+.mon-card:hover { transform:translateY(-5px); }
+.mon-card .art { flex:1; min-height:0; width:100%; display:flex; justify-content:center; position:relative; }
+.mon-card .art svg { height:100%; width:auto; position:relative; }
+.mon-card .art::after { content:''; position:absolute; bottom:2%; left:20%; right:20%; height:9%; border-radius:50%;
+  background:radial-gradient(ellipse, color-mix(in srgb, var(--kc) 55%, transparent), transparent 70%); }
+.mon-card .mname { font-family:var(--fd); font-weight:700; font-size:clamp(18px,2.1vw,30px); text-align:center; }
+.mon-card .meta { display:flex; gap:.6em; align-items:center; font-family:var(--fd); font-size:clamp(13px,1.4vw,19px); color:var(--muted); }
+.mon-card.new { justify-content:center; font-size:clamp(50px,7vw,100px); color:color-mix(in srgb, var(--kc) 70%, #fff); border-style:dashed; }
+.mon-card.new span { font-family:var(--fd); font-size:clamp(16px,1.8vw,24px); letter-spacing:2px; }
+.trash { position:absolute; top:10px; right:10px; border:1px solid var(--line); background:rgba(0,0,0,.3); border-radius:10px; width:40px; height:40px;
+  font-size:20px; cursor:pointer; z-index:2; }
+.statgrid { display:grid; grid-template-columns:auto 1fr auto; gap:.35vh .6vw; align-items:center; width:100%; font-family:var(--fd); font-size:clamp(12px,1.3vw,18px); }
+.statgrid .bar { height:9px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; }
+.statgrid .bar > div { height:100%; border-radius:99px; transition:width .3s; }
+.statgrid .num { color:#fff; font-weight:700; min-width:2.2em; text-align:right; }
+.xpbar { width:100%; height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; }
+.xpbar > div { height:100%; background:linear-gradient(90deg,#ffb800,#ff5fa2); }
+
+/* ---------- builder ---------- */
+.builder { display:grid; grid-template-columns:34% 1fr; gap:1.4vw; width:100%; flex:1; min-height:0; }
+.bcol { display:flex; flex-direction:column; gap:1.2vh; min-height:0; }
+.stagebox { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; padding:1.2vh; gap:.8vh; position:relative;
+  background:radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--elc,#7b5cff) 40%, transparent), transparent 60%), var(--panel); }
+.big-mon { flex:1; min-height:0; width:100%; display:flex; justify-content:center; }
+.big-mon svg { height:100%; width:auto; max-width:100%; filter:drop-shadow(0 8px 14px rgba(0,0,0,.4)); }
+.big-mon.boing svg { animation: squash .35s; }
+.name-row { display:flex; gap:.5vw; width:100%; }
+.name-row input { flex:1; min-width:0; font-family:var(--fd); font-size:clamp(18px,2.2vw,30px); font-weight:700; text-align:center;
+  border:1px solid var(--line); border-radius:12px; color:#fff; background:rgba(0,0,0,.3); }
+.statbox { padding:1.2vh 1.2vw; }
+.tabs { display:flex; gap:.4vw; }
+.tab { flex:1; font-family:var(--fd); font-weight:700; text-transform:uppercase; font-size:clamp(11px,1.2vw,16px); letter-spacing:1px; color:var(--muted);
+  border:1px solid var(--line); border-radius:12px; padding:.4em 0 .3em; background:rgba(255,255,255,.05); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; }
+.tab .ti { font-size:clamp(18px,2.2vw,30px); }
+.tab.on { color:#fff; background:color-mix(in srgb, var(--kc) 35%, transparent); border-color:var(--kc); box-shadow:0 0 16px color-mix(in srgb, var(--kc) 50%, transparent); }
+.options { flex:1; padding:1vh; display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:minmax(0,1fr); gap:1vh; min-height:0; }
+.opt { border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.04); cursor:pointer; display:flex; flex-direction:column;
+  align-items:center; justify-content:flex-end; position:relative; min-height:0; overflow:hidden; padding:.4vh .3vw; transition:transform .12s; }
+.opt:hover { transform:scale(1.03); background:rgba(255,255,255,.08); }
+.opt svg { flex:1; min-height:0; width:auto; max-width:100%; }
+.opt .oname { font-family:var(--fd); font-weight:700; font-size:clamp(11px,1.15vw,16px); text-align:center; line-height:1.1; }
+.opt .oinfo { font-size:clamp(10px,1vw,14px); color:#ffd36b; text-align:center; line-height:1.15; min-height:1.15em; }
+.opt.on { border:2px solid var(--kc); background:color-mix(in srgb, var(--kc) 22%, transparent); box-shadow:0 0 18px color-mix(in srgb, var(--kc) 45%, transparent); }
+.opt.locked { cursor:default; }
+.opt.locked svg { filter:grayscale(1) brightness(.5); opacity:.5; }
+.lock { position:absolute; top:30%; font-family:var(--fd); font-weight:700; font-size:clamp(16px,1.8vw,26px); text-align:center; text-shadow:0 2px 6px #000; }
+.paint { flex:1; padding:1.2vh 1vw; display:flex; flex-direction:column; gap:1.2vh; min-height:0; }
+.elem-row { display:grid; grid-template-columns:repeat(3,1fr); gap:1vw; flex:1; min-height:0; }
+.elem-col { border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8vh; padding:1vh;
+  font-family:var(--fd); font-weight:700; font-size:clamp(16px,1.8vw,26px); letter-spacing:2px; border:1px solid var(--line); }
+.elem-col .big { font-size:min(4.5vw,7vh); }
+.elem-col .beats { font-size:clamp(11px,1.1vw,15px); color:rgba(255,255,255,.8); letter-spacing:0; font-weight:400; }
+.swatches { display:flex; gap:.6vw; }
+.swatch { width:min(3.6vw,6vh); height:min(3.6vw,6vh); border-radius:50%; border:3px solid rgba(255,255,255,.6); cursor:pointer; }
+.swatch.on { border-color:#fff; box-shadow:0 0 0 3px rgba(0,0,0,.4), 0 0 18px #fff; transform:scale(1.12); }
+.pattern-row { display:grid; grid-template-columns:repeat(5,1fr); gap:.8vw; height:22vh; }
+.movelist { display:grid; grid-template-columns:repeat(4,1fr); gap:.6vw; }
+.mcard { border-radius:12px; padding:.6vh .6vw; background:rgba(0,0,0,.25); border:1px solid var(--line); display:flex; gap:.5vw; align-items:center; min-width:0; }
+.mcard .mi { font-size:clamp(18px,2vw,28px); }
+.mcard .mn { font-family:var(--fd); font-weight:700; font-size:clamp(12px,1.25vw,17px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mcard .md { font-size:clamp(10px,1vw,13px); color:var(--muted); line-height:1.2; }
+.mcard .slot { font-size:clamp(9px,.85vw,11px); color:#ffd36b; text-transform:uppercase; letter-spacing:1px; font-family:var(--fd); }
+
+/* ---------- battle ---------- */
+.hud { display:grid; grid-template-columns:1fr auto 1fr; gap:1.2vw; width:100%; align-items:center; }
+.pcard { padding:1vh 1vw; display:flex; flex-direction:column; gap:.6vh; transition:box-shadow .3s, border-color .3s; }
+.pcard.active { border-color:var(--kc); box-shadow:0 0 26px color-mix(in srgb, var(--kc) 55%, transparent); }
+.pc-top { display:flex; align-items:center; gap:.7vw; }
+.pc-top .avatar { font-size:clamp(16px,1.8vw,24px); }
+.pc-kid { font-family:var(--fd); font-size:clamp(12px,1.3vw,17px); color:var(--muted); text-transform:uppercase; letter-spacing:2px; }
+.pc-mon { font-family:var(--fd); font-weight:700; font-size:clamp(17px,2vw,28px); display:flex; gap:.4em; align-items:center; }
+.lv { font-size:.6em; padding:.1em .5em; border-radius:6px; background:rgba(255,255,255,.12); color:#ffd36b; }
+.right .pc-top { flex-direction:row-reverse; text-align:right; }
+.right .pc-mon { flex-direction:row-reverse; }
+.hpbar { position:relative; height:clamp(18px,2.6vh,26px); border-radius:8px; background:rgba(0,0,0,.45); overflow:hidden; border:1px solid var(--line); }
+.hpfill { position:absolute; inset:0 auto 0 0; transition:width .5s ease-out, background .5s; border-radius:8px; }
+.hpghost { position:absolute; inset:0 auto 0 0; background:rgba(255,255,255,.35); transition:width .9s .35s ease-out; border-radius:8px; }
+.right .hpfill, .right .hpghost { inset:0 0 0 auto; }
+.hptext { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--fd); font-weight:700; font-size:clamp(12px,1.4vw,18px); text-shadow:0 1px 2px #000; }
+.chips { display:flex; gap:.4vw; min-height:clamp(20px,2.8vh,28px); flex-wrap:wrap; }
+.right .chips { justify-content:flex-end; }
+.chip-s { font-family:var(--fd); font-size:clamp(11px,1.2vw,16px); padding:.1em .55em; border-radius:999px; background:rgba(94,241,255,.15); border:1px solid rgba(94,241,255,.35); white-space:nowrap; }
+.chip-s.bad { background:rgba(255,77,109,.15); border-color:rgba(255,77,109,.4); }
+.turnpill { font-family:var(--fd); font-weight:700; text-align:center; padding:.5vh 1.4vw; border-radius:14px; font-size:clamp(14px,1.6vw,22px);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 70%, #fff), var(--kc)); box-shadow:0 0 24px color-mix(in srgb, var(--kc) 60%, transparent); }
+.turnpill small { display:block; font-size:.6em; letter-spacing:3px; opacity:.85; }
+.arena { display:grid; grid-template-columns:1fr 24vw 1fr; width:100%; flex:1; min-height:0; position:relative; }
+.stage { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:0; }
+.platform { width:70%; height:5vh; border-radius:50%; margin-top:-3.4vh; flex:none;
+  background:radial-gradient(ellipse, color-mix(in srgb, var(--elc) 55%, transparent) 0, color-mix(in srgb, var(--elc) 15%, transparent) 55%, transparent 72%); }
+.fwrap { position:relative; flex:1; min-height:0; width:100%; display:flex; justify-content:center; }
+.fighter { height:100%; display:flex; justify-content:center; align-items:flex-end; }
+.fighter svg { height:100%; width:auto; overflow:visible; filter:drop-shadow(0 10px 14px rgba(0,0,0,.5)); }
+.fighter .flip { height:100%; display:flex; justify-content:center; }
+.s1 .fighter .flip { transform:scaleX(-1); }
+.bubble { position:absolute; left:50%; bottom:2%; width:min(20vw,46vh); aspect-ratio:1; transform:translateX(-50%) scale(0); border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(94,241,255,.12) 45%, rgba(94,241,255,.25) 70%, rgba(94,241,255,.5));
+  border:2px solid rgba(94,241,255,.7); transition:transform .3s; pointer-events:none; }
+.bubble.on { transform:translateX(-50%) scale(1); }
+.burnfx { position:absolute; bottom:5%; font-size:4vh; animation: flick .3s infinite alternate; pointer-events:none; }
+.center { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.8vh; position:relative; min-height:0; }
+.tri { width:52%; max-height:21vh; opacity:.9; }
+.tri .arrow { stroke:rgba(255,255,255,.35); stroke-width:6; fill:none; }
+.tri .arrow.glow { stroke:#ffb800; stroke-width:10; }
+.tri.topsy .arrow { stroke:#ff5fa2; }
+.die { width:9.5vh; height:9.5vh; background:linear-gradient(145deg,#fff,#dcd6f0); border-radius:20%; display:grid; padding:1.1vh;
+  grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); box-shadow:0 6px 0 #9b93b8, 0 12px 24px rgba(0,0,0,.4); }
+.die span.pip { background:#1a1330; border-radius:50%; margin:10%; }
+.die.rolling { animation: dieSpin .25s linear infinite; }
+.die.crit { box-shadow:0 6px 0 #c99000, 0 0 30px #ffb800; }
+.die.hide { visibility:hidden; }
+.calc { font-family:var(--fd); font-size:clamp(13px,1.4vw,19px); text-align:center; color:var(--muted); min-height:2.6em; line-height:1.3; }
+.calc b { color:#fff; font-size:1.25em; }
+.bigtext { font-family:var(--fd); font-weight:700; font-size:clamp(24px,3.2vw,46px); min-height:1.2em; text-align:center; letter-spacing:2px;
+  text-shadow:0 3px 0 rgba(0,0,0,.4), 0 0 20px currentColor; }
+.bigtext.pop { animation: popIn .35s; }
+.surprise { position:absolute; inset:8% -2%; display:none; flex-direction:column; align-items:center; justify-content:center; z-index:5; gap:1vh;
+  background:linear-gradient(180deg,#2b1f5c,#1a1338); border:2px solid #ffb800; border-radius:20px; box-shadow:0 0 40px rgba(255,184,0,.4);
+  font-family:var(--fd); font-weight:700; font-size:clamp(18px,2.2vw,30px); text-align:center; color:#ffd36b; letter-spacing:2px; }
+.surprise.show { display:flex; animation: popIn .4s; }
+.surprise .sicon { font-size:clamp(50px,7vw,100px); }
+.surprise small { font-size:.6em; color:var(--muted); letter-spacing:0; font-weight:400; }
+.log { width:100%; text-align:center; font-size:clamp(14px,1.6vw,21px); color:var(--muted); min-height:1.5em; }
+.movebar { width:100%; display:grid; grid-template-columns:repeat(4,1fr); gap:1vw; height:20vh; flex:none; }
+.mv { position:relative; border-radius:16px; border:1px solid color-mix(in srgb, var(--kc) 60%, transparent); cursor:pointer; color:#fff; font:inherit;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 38%, #14102c), #14102c); display:flex; flex-direction:column; align-items:flex-start;
+  justify-content:center; gap:.4vh; padding:1vh 1vw; text-align:left; box-shadow:0 5px 0 color-mix(in srgb, var(--kc) 40%, #000); transition:transform .1s; overflow:hidden; }
+.mv:hover { transform:translateY(-3px); box-shadow:0 8px 0 color-mix(in srgb, var(--kc) 40%, #000), 0 0 22px color-mix(in srgb, var(--kc) 50%, transparent); }
+.mv:active { transform:translateY(3px); }
+.mv .mv-top { display:flex; align-items:center; gap:.6vw; width:100%; }
+.mv .mv-icon { font-size:clamp(24px,3vw,42px); }
+.mv .mv-name { font-family:var(--fd); font-weight:700; font-size:clamp(16px,1.8vw,26px); line-height:1.05; }
+.mv .mv-slot { font-family:var(--fd); font-size:clamp(9px,.9vw,12px); letter-spacing:2px; text-transform:uppercase; color:#ffd36b; }
+.mv .mv-desc { font-size:clamp(11px,1.15vw,16px); color:rgba(255,255,255,.75); line-height:1.25; }
+.mv .mv-tag { position:absolute; top:8px; right:10px; font-family:var(--fd); font-size:clamp(10px,1vw,14px); font-weight:700; padding:.1em .5em; border-radius:6px; }
+.mv-tag.good { background:#1fbf5b; } .mv-tag.bad { background:#e63946; }
+.mv.cool { filter:grayscale(.9); opacity:.5; pointer-events:none; }
+.mv .mv-cd { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--fd); font-weight:700; font-size:clamp(22px,3vw,40px); background:rgba(0,0,0,.45); }
+.movebar.locked .mv { pointer-events:none; opacity:.55; }
+.result { grid-column:1 / -1; display:flex; gap:1.2vw; align-items:center; justify-content:center; }
+.res { padding:1.2vh 1.4vw; font-family:var(--fd); font-size:clamp(16px,1.9vw,26px); text-align:center; border-color:color-mix(in srgb, var(--kc) 60%, transparent); }
+.res .big { font-size:1.5em; font-weight:700; color:#ffd36b; }
+.floatnum { position:absolute; left:50%; top:30%; font-family:var(--fd); font-weight:700; font-size:clamp(28px,4vw,58px); pointer-events:none; z-index:6;
+  text-shadow:0 3px 0 rgba(0,0,0,.6), 0 0 14px rgba(0,0,0,.6); animation: floatUp 1.3s ease-out forwards; white-space:nowrap; }
+.floatnum.dmg { color:#ff4d6d; } .floatnum.heal { color:#3ddc84; } .floatnum.info { color:#5ef1ff; font-size:clamp(18px,2.2vw,30px); }
+.floatnum.crit { color:#ffb800; font-size:clamp(40px,5.5vw,80px); }
+.particle { position:absolute; left:50%; top:45%; pointer-events:none; z-index:5; font-size:clamp(18px,2.4vw,34px); animation: burst .8s ease-out forwards; }
+.dizzy-stars { position:absolute; top:10%; font-size:clamp(36px,4.5vw,64px); animation: spin 1s linear infinite; }
+
+/* fighter animations */
+.fighter.hit { animation: hit .5s; }
+.fighter.dodge { animation: dodge .6s; }
+.fighter.power { animation: power .6s; }
+.s0 .fighter.dizzy { animation: fallL 1.1s forwards; transform-origin:50% 100%; }
+.s1 .fighter.dizzy { animation: fallR 1.1s forwards; transform-origin:50% 100%; }
+.fighter.celebrate { animation: jump .7s ease-in-out infinite; }
+
+/* monster idle animation (inside the SVG) */
+svg.mon .bob { animation: bob 1.6s ease-in-out infinite; }
+svg.mon .eyes { transform-box:view-box; transform-origin:100px 60px; animation: blink 4.5s infinite; }
+svg.mon .armL { transform-box:view-box; transform-origin:50px 135px; animation: waveL 1.6s ease-in-out infinite; }
+svg.mon .armR { transform-box:view-box; transform-origin:150px 135px; animation: waveR 1.6s ease-in-out infinite; }
+svg.mon .crown { animation: bob 1.2s ease-in-out infinite; }
+svg.mon .flame { transform-box:fill-box; transform-origin:50% 0; animation: flameF .18s infinite alternate; }
+svg.mon .twinkle { transform-box:fill-box; transform-origin:center; animation: twinkle 1.4s ease-in-out infinite; }
+svg.mon .twinkle:nth-child(2) { animation-delay:.45s; } svg.mon .twinkle:nth-child(3) { animation-delay:.9s; }
+svg.mon.still * { animation:none !important; }
+
+/* ---------- popups & parent menu ---------- */
+.layer { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(5,3,15,.7); z-index:100; backdrop-filter:blur(3px); }
+.layer.show { display:flex; }
+.popup { border-radius:24px; padding:3vh 4vw; text-align:center; animation: popIn .4s; display:flex; flex-direction:column; align-items:center; gap:1.4vh; max-width:80vw;
+  background:linear-gradient(180deg,#2b1f5c,#15102e); border:2px solid var(--kc); box-shadow:0 0 50px color-mix(in srgb, var(--kc) 45%, transparent); }
+.popup h2 { margin:0; font-family:var(--fd); font-size:clamp(32px,5vw,70px); letter-spacing:3px; color:#fff; text-shadow:0 0 24px var(--kc); }
+.popup .pmon { height:32vh; }
+.popup .pmon svg { height:100%; width:auto; }
+.popup .ptext { font-family:var(--fd); font-size:clamp(18px,2.4vw,34px); font-weight:700; }
+.popup .psub { color:var(--muted); font-size:clamp(14px,1.6vw,22px); }
+#parent { z-index:200; }
+.parent-panel { background:#fff; color:#222; border-radius:16px; padding:20px 28px; width:min(860px,94vw); max-height:92vh; overflow:auto; font-size:17px; user-select:text; }
+.parent-panel h2 { margin:0 0 10px; }
+.parent-panel table { width:100%; border-collapse:collapse; margin:10px 0; }
+.parent-panel td { padding:6px; border-bottom:1px solid #eee; }
+.parent-panel input[type=text] { font-size:17px; padding:4px 8px; width:100%; }
+.parent-panel button { font-size:16px; padding:8px 14px; border-radius:10px; border:1px solid #bbb; background:#f4f2fa; cursor:pointer; margin:3px; }
+.parent-panel button.danger { background:#ffe3e3; border-color:#e99; }
+.parent-panel .row { display:flex; gap:20px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+.parent-panel small { color:#666; }
+#confetti { position:fixed; inset:0; pointer-events:none; z-index:150; }
+
+/* ---------- solo tower ---------- */
+.tower { display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); gap:1.2vw; width:100%; flex:1; min-height:0; }
+.floor { border-radius:18px; padding:1vh .8vw; display:flex; flex-direction:column; align-items:center; gap:.4vh; min-height:0; cursor:pointer; position:relative;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kc) 20%, transparent), rgba(255,255,255,.04)); border:1px solid color-mix(in srgb, var(--kc) 45%, transparent); transition:transform .15s; }
+.floor:hover { transform:translateY(-4px); }
+.floor .art { flex:1; min-height:0; width:100%; display:flex; justify-content:center; }
+.floor .art svg { height:100%; width:auto; }
+.floor.locked { cursor:default; opacity:.6; }
+.floor.locked:hover { transform:none; }
+.floor.locked .art svg { filter:brightness(0) drop-shadow(0 0 6px rgba(255,255,255,.3)); }
+.floor.next { border:2px solid var(--kc); animation: pulse 1.6s ease-in-out infinite; }
+.fl-top { display:flex; justify-content:space-between; width:100%; font-family:var(--fd); font-size:clamp(11px,1.2vw,16px); letter-spacing:2px; color:var(--muted); }
+.fl-badge { font-weight:700; color:#fff; } .fl-badge.go { color:#ffd36b; }
+.fl-name { font-family:var(--fd); font-weight:700; font-size:clamp(14px,1.6vw,22px); text-align:center; }
+.fl-meta { display:flex; gap:.4em; align-items:center; font-size:clamp(11px,1.1vw,15px); }
+.diff { color:#ffd36b; letter-spacing:1px; }
+.diffpick { display:flex; gap:.4vw; background:rgba(255,255,255,.06); border-radius:14px; padding:4px; }
+.diffpick button { font-family:var(--fd); font-weight:700; font-size:clamp(13px,1.5vw,20px); color:var(--muted); background:none; border:0; border-radius:10px; padding:.35em .8em; cursor:pointer; }
+.diffpick button.on { color:#fff; background:var(--kc); box-shadow:0 0 14px color-mix(in srgb, var(--kc) 60%, transparent); }
+.mv.picked { opacity:1 !important; border:2px solid #fff; box-shadow:0 0 24px rgba(255,255,255,.7); }
+.home-btns { display:flex; gap:2vw; justify-content:center; }
+
+/* ---------- "turn sideways" screen for phones/tablets held upright ---------- */
+#rotate { position:fixed; inset:0; z-index:300; display:none; flex-direction:column; align-items:center; justify-content:center; gap:3vh;
+  background:#0c0a1d; font-family:var(--fd); font-weight:700; font-size:6vw; text-align:center; color:#fff; padding:6vw; }
+#rotate .rot-icon { font-size:22vw; animation: rot 2.2s ease-in-out infinite; }
+#rotate small { font-size:3.6vw; color:var(--muted); font-weight:400; }
+@media (orientation: portrait) and (max-width: 1100px) { #rotate { display:flex; } }
+
+/* ---------- keyframes ---------- */
+@keyframes pulse { 0%,100% { box-shadow:0 0 14px color-mix(in srgb, var(--kc) 40%, transparent); } 50% { box-shadow:0 0 38px color-mix(in srgb, var(--kc) 85%, transparent); } }
+@keyframes rot { 0%,30% { transform:rotate(0); } 60%,100% { transform:rotate(-90deg); } }
+@keyframes bob { 50% { transform:translateY(-6px); } }
+@keyframes blink { 0%,94%,100% { transform:scaleY(1); } 97% { transform:scaleY(.1); } }
+@keyframes waveL { 50% { transform:rotate(7deg); } }
+@keyframes waveR { 50% { transform:rotate(-7deg); } }
+@keyframes flameF { from { transform:scaleY(.8); } to { transform:scaleY(1.15); } }
+@keyframes twinkle { 0%,100% { transform:scale(.4); opacity:.4; } 50% { transform:scale(1.2); opacity:1; } }
+@keyframes squash { 30% { transform:scale(1.12,.88); } 60% { transform:scale(.92,1.08); } }
+@keyframes popIn { 0% { transform:scale(.3); opacity:0; } 70% { transform:scale(1.08); opacity:1; } 100% { transform:scale(1); } }
+@keyframes shake { 0%,100% { transform:translate(0,0); } 20% { transform:translate(-12px,5px); } 40% { transform:translate(10px,-7px); } 60% { transform:translate(-8px,3px); } 80% { transform:translate(6px,-3px); } }
+@keyframes hit { 0%,100% { transform:translateX(0); filter:none; } 15% { transform:translateX(-22px) rotate(-7deg); filter:brightness(2.5) saturate(0); } 40% { transform:translateX(16px) rotate(5deg); } 65% { transform:translateX(-8px); filter:brightness(1.5); } }
+@keyframes dodge { 0%,100% { transform:translateX(0); opacity:1; } 40% { transform:translateX(-9vw) skewX(-12deg); opacity:.35; } }
+@keyframes power { 0%,100% { transform:scale(1); filter:none; } 50% { transform:scale(1.1); filter:brightness(1.6) drop-shadow(0 0 20px #5ef1ff); } }
+@keyframes fallL { 0% { transform:rotate(0); } 30% { transform:rotate(18deg); } 45% { transform:rotate(-14deg); } 100% { transform:rotate(-82deg) translateY(10%); opacity:.7; } }
+@keyframes fallR { 0% { transform:rotate(0); } 30% { transform:rotate(-18deg); } 45% { transform:rotate(14deg); } 100% { transform:rotate(82deg) translateY(10%); opacity:.7; } }
+@keyframes jump { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5vh); } }
+@keyframes dieSpin { 0% { transform:rotate(0) scale(1); } 50% { transform:rotate(180deg) scale(.85); } 100% { transform:rotate(360deg) scale(1); } }
+@keyframes floatUp { 0% { transform:translate(-50%,0) scale(.6); opacity:0; } 15% { transform:translate(-50%,-2vh) scale(1.15); opacity:1; } 100% { transform:translate(-50%,-12vh) scale(1); opacity:0; } }
+@keyframes burst { 0% { transform:translate(-50%,-50%) scale(.5); opacity:1; } 100% { transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(var(--rot)); opacity:0; } }
+@keyframes flick { from { transform:scale(1) translateY(0); opacity:.8; } to { transform:scale(1.2) translateY(-4px); opacity:1; } }
+@keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="layer" id="popup"></div>
+<div class="layer" id="parent"></div>
+<canvas id="confetti"></canvas>
+<div id="rotate"><div class="rot-icon">📱</div><div>Turn your tablet sideways</div><small>Monster Maker plays in landscape</small></div>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
+
+<!-- =====================================================================
+     PART A: CONFIG + GAME LOGIC + SAVE/LOAD
+     (no DOM code in here, so it can be tested on its own)
+     ===================================================================== -->
+<script id="logic">
+'use strict';
+
+/* =====================================================================
+   1. CONFIG — tweak the game here
+   ===================================================================== */
+const CONFIG = {
+  // Starting kid profiles (only used the very first time; names can be changed on the setup screen / parent menu)
+  kids: [
+    { name: 'Player 1', color: '#ff5fa2', avatar: '🦄' },
+    { name: 'Player 2', color: '#4f8cff', avatar: '🚀' },
+    { name: 'Player 3', color: '#ff9f1c', avatar: '🦁' },
+    { name: 'Player 4', color: '#22b24c', avatar: '🐸' },
+  ],
+  kidColors: ['#ff5fa2', '#4f8cff', '#ff9f1c', '#22b24c', '#9b5cff', '#14b8a6'],
+  avatars:   ['🦄', '🚀', '🦁', '🐸', '🐙', '🦖', '🐱', '🐶', '🦊', '🐼', '👾', '🐉'],
+  maxMonstersPerKid: 3,
+
+  // ---- progression ----
+  stars: { win: 3, lose: 1 },
+  starsPerLevel: 5,      // level = 1 + floor(stars / starsPerLevel)
+  hpPerLevel: 1,         // +1 max HP per level...
+  levelHpMax: 5,         // ...up to +5
+  sparkleLevel: 2, crownLevel: 4,
+  growPerLevel: 0.04, maxGrow: 1.2,
+  ranks: [ { stars: 0, name: 'Rookie' }, { stars: 10, name: 'Brawler' }, { stars: 25, name: 'Champion' }, { stars: 45, name: 'Legend' }, { stars: 70, name: 'Mythic' } ],
+
+  // ---- battle rules ----
+  diceSides: 6,
+  critMult: 1.5,         // crit = roll of 6 (or 5+ / 4+ with LUCK)
+  maxLuck: 2,
+  strongBonus: 2,        // ELEMENT moves only: +2 if your element beats theirs...
+  weakPenalty: 0,        // ...minus this if theirs beats yours (0 = none). Balance: strong element wins ~62%
+  dodgeChance: 0.6,      // chance a "dodge" makes the next attack miss
+  burnDamage: 2, burnTurns: 2,   // Fire status
+  soakAmount: 3,                 // Water status: target's next attack -3
+  sapHeal: 3,                    // Plant status: you heal 3
+  regenHeal: 2, thornsDamage: 1,
+  overtimeRound: 20,     // from this turn on: OVERTIME, every attack +overtimeBonus (stops stalling)
+  overtimeBonus: 3,
+  maxRounds: 60,         // safety net: after this, most HP % wins
+
+  // Surprise rounds (only on attack moves). weight 0 = off.
+  surpriseChance: 0.15,
+  luckyBonus: 3, snackHeal: 5,
+  surprises: [
+    { id: 'lucky',  icon: '⭐', text: 'LUCKY STAR',  sub: '+3 damage',                weight: 3 },
+    { id: 'banana', icon: '🍌', text: 'BANANA PEEL', sub: 'Slipped! Half damage',     weight: 2 },
+    { id: 'double', icon: '🎲', text: 'DOUBLE DICE', sub: 'Roll two, keep the best',  weight: 3 },
+    { id: 'snack',  icon: '💖', text: 'HEART SNACK', sub: '+5 HP',                    weight: 2 },
+    { id: 'topsy',  icon: '🙃', text: 'UPSIDE DOWN', sub: 'Element triangle flips!',  weight: 2 },
+  ],
+
+  // Element = picked by color. word = prefix for element moves. status = what element moves can do.
+  elements: {
+    fire:  { name: 'Fire',  icon: '🔥', beats: 'plant', word: 'Flame',  status: 'burn', colors: ['#ff4b3e', '#ff9a1f', '#d6336c'], bg: '#ff5a36' },
+    water: { name: 'Water', icon: '💧', beats: 'fire',  word: 'Splash', status: 'soak', colors: ['#3a8dff', '#1fc8db', '#5b5bd6'], bg: '#3a8dff' },
+    plant: { name: 'Plant', icon: '🌿', beats: 'water', word: 'Vine',   status: 'sap',  colors: ['#3cc451', '#a3d62b', '#1f8a5b'], bg: '#2fae4a' },
+  },
+  statusText: { burn: 'burns (2 dmg × 2 turns)', soak: 'soaks (their next hit −3)', sap: 'heals you 3' },
+  traitText: { steady: 'Never rolls weak (no ½ on a 1)', sharp: "Attacks can't be dodged", wild: 'Crits do ×2', regen: 'Heals 2 every turn', thorns: 'Attackers take 1 per hit' },
+
+  // Builder tabs, in order ('paint' = color + pattern)
+  slots: [
+    { id: 'paint', icon: '🎨', label: 'Paint' },
+    { id: 'head',  icon: '🧠', label: 'Head' },
+    { id: 'eyes',  icon: '👀', label: 'Eyes' },
+    { id: 'mouth', icon: '👄', label: 'Mouth' },
+    { id: 'body',  icon: '🛡️', label: 'Body' },
+    { id: 'arms',  icon: '💪', label: 'Arms' },
+    { id: 'legs',  icon: '🦵', label: 'Legs' },
+    { id: 'extra', icon: '⭐', label: 'Special' },
+  ],
+  moveSlots: ['mouth', 'arms', 'legs', 'extra'],   // which parts give the 4 battle moves
+
+  // ---- PARTS ----
+  // unlock = total stars a kid needs (missing = available from the start). Each id needs a drawing in ART (section 6).
+  // stats: hp / pow (added to damage) / def (blocks damage) / luck (crit on 5+ / 4+)
+  // move kinds: attack | self | magic.  Options: power, hits, element (uses monster element + status), cd (turns to wait),
+  //   critBonus, sharp (can't be dodged), pierce (ignores DEF & shields), breakShield, drain (heal half dmg), giggle (target's next hit −N),
+  //   recoil, shield, dodgeSelf, charge (your next hit +N), heal
+  parts: {
+    head: [
+      { id: 'round', name: 'Round Head', stats: { hp: 4 } },
+      { id: 'box',   name: 'Block Head', stats: { def: 1 } },
+      { id: 'cat',   name: 'Cat Ears',   stats: { luck: 1 } },
+      { id: 'alien', name: 'Alien Dome', stats: { pow: 1 } },
+      { id: 'dino',  name: 'Dino Snout', stats: { hp: 2, pow: 1 }, unlock: 9 },
+      { id: 'cloud', name: 'Cloud Head', stats: { hp: 3, luck: 1 }, unlock: 24 },
+      { id: 'robot', name: 'Robo Head',  stats: { def: 1, pow: 1 }, unlock: 35 },
+    ],
+    eyes: [
+      { id: 'two',     name: 'Steady Eyes', stats: { hp: 3 }, trait: 'steady' },
+      { id: 'cyclops', name: 'Cyclops',     stats: { luck: 1 } },
+      { id: 'three',   name: 'Three Eyes',  trait: 'sharp' },
+      { id: 'googly',  name: 'Googly Eyes', trait: 'wild' },
+      { id: 'angry',   name: 'Angry Brows', stats: { pow: 1 } },
+      { id: 'stars',   name: 'Star Eyes',   stats: { luck: 1 }, trait: 'steady', unlock: 6 },
+      { id: 'visor',   name: 'Cool Visor',  stats: { def: 1 }, trait: 'steady', unlock: 15 },
+      { id: 'sleepy',  name: 'Sleepy Eyes', trait: 'regen', unlock: 38 },
+    ],
+    mouth: [
+      { id: 'grin',   name: 'Grin',       move: { name: 'Chomp',      icon: '😬', kind: 'attack', power: 3, element: true, critBonus: 1 } },
+      { id: 'fangs',  name: 'Fangs',      move: { name: 'Big Bite',   icon: '🦷', kind: 'attack', power: 5, element: true, cd: 1 } },
+      { id: 'tongue', name: 'Tongue',     move: { name: 'Lick',       icon: '👅', kind: 'attack', power: 1, element: true, status: true } },
+      { id: 'open',   name: 'Big Mouth',  move: { name: 'Breath',     icon: '🌬️', kind: 'attack', power: 3, element: true, status: true, cd: 1 } },
+      { id: 'beak',   name: 'Beak',       move: { name: 'Peck Peck',  icon: '🐦', kind: 'attack', power: 0, hits: 2, element: true }, unlock: 12 },
+      { id: 'mega',   name: 'Mega Mouth', move: { name: 'Mega Blast', icon: '💥', kind: 'attack', power: 7, element: true, cd: 2 }, unlock: 27 },
+    ],
+    body: [
+      { id: 'blob',  name: 'Blob',   stats: { hp: 30 } },
+      { id: 'box',   name: 'Boxy',   stats: { hp: 21, def: 2 } },
+      { id: 'pear',  name: 'Pear',   stats: { hp: 25, def: 1 } },
+      { id: 'bean',  name: 'Bean',   stats: { hp: 25, pow: 1 } },
+      { id: 'spiky', name: 'Spiky',  stats: { hp: 23, def: 1 }, trait: 'thorns', unlock: 18 },
+      { id: 'shell', name: 'Shell',  stats: { hp: 20, def: 3 }, unlock: 22 },
+    ],
+    arms: [
+      { id: 'noodle',   name: 'Noodle Arms',   move: { name: 'Slap Slap',  icon: '👋', kind: 'attack', power: 0, hits: 2 } },
+      { id: 'claws',    name: 'Claws',         move: { name: 'Pinch',      icon: '🦀', kind: 'attack', power: 3, critBonus: 1 } },
+      { id: 'tentacle', name: 'Tentacles',     move: { name: 'Squeeze',    icon: '🐙', kind: 'attack', power: 2, drain: true } },
+      { id: 'tiny',     name: 'Tiny Arms',     move: { name: 'Tickle',     icon: '🤭', kind: 'attack', power: 1, giggle: 3 } },
+      { id: 'gloves',   name: 'Boxing Gloves', move: { name: 'Jab',        icon: '🥊', kind: 'attack', power: 3, sharp: true, breakShield: true } },
+      { id: 'muscle',   name: 'Muscles',       move: { name: 'Mega Punch', icon: '💪', kind: 'attack', power: 5 }, unlock: 14 },
+      { id: 'drill',    name: 'Drills',        move: { name: 'Drill',      icon: '🔩', kind: 'attack', power: 3, pierce: true }, unlock: 40 },
+    ],
+    legs: [
+      { id: 'stubby',  name: 'Stubby Legs',  move: { name: 'Brace',   icon: '🛡️', kind: 'self', shield: 7, cd: 1 } },
+      { id: 'long',    name: 'Long Legs',    move: { name: 'Leap',    icon: '🦘', kind: 'self', dodgeSelf: true, charge: 2, cd: 1 } },
+      { id: 'chicken', name: 'Chicken Feet', move: { name: 'Scratch', icon: '🐔', kind: 'attack', power: 1, dodgeSelf: true, cd: 2 } },
+      { id: 'wiggly',  name: 'Wiggly Legs',  move: { name: 'Wiggle',  icon: '〰️', kind: 'self', heal: 6, cd: 1 } },
+      { id: 'spring',  name: 'Springs',      move: { name: 'Bounce',  icon: '🌀', kind: 'self', dodgeSelf: true, charge: 4, cd: 2 }, unlock: 10 },
+      { id: 'hooves',  name: 'Stompers',     move: { name: 'Stomp',   icon: '🦶', kind: 'attack', power: 4, breakShield: true, cd: 1 }, unlock: 20 },
+      { id: 'wheels',  name: 'Wheels',       move: { name: 'Ram',     icon: '⚙️', kind: 'attack', power: 6, recoil: 2 }, unlock: 46 },
+    ],
+    extra: [
+      { id: 'none',    name: 'Nothing',   move: { name: 'Focus',       icon: '🧘', kind: 'self', charge: 4, cd: 1 } },
+      { id: 'horns',   name: 'Horns',     move: { name: 'Horn Charge', icon: '🐂', kind: 'attack', power: 6, cd: 3 } },
+      { id: 'wings',   name: 'Wings',     move: { name: 'Sky Dive',    icon: '🦅', kind: 'attack', power: 3, dodgeSelf: true, cd: 3 } },
+      { id: 'tail',    name: 'Tail',      move: { name: 'Tail Sweep',  icon: '🦎', kind: 'attack', power: 3, breakShield: true, giggle: 3, cd: 2 } },
+      { id: 'hat',     name: 'Party Hat', move: { name: 'Party Time',  icon: '🎉', kind: 'self', heal: 10, cd: 2 } },
+      { id: 'antenna', name: 'Antennae',  move: { name: 'Zap',         icon: '⚡', kind: 'attack', power: 4, pierce: true, cd: 2 }, unlock: 3 },
+      { id: 'cape',    name: 'Hero Cape', move: { name: 'Cape Swirl',  icon: '🦸', kind: 'self', shield: 5, dodgeSelf: true, cd: 3 }, unlock: 8 },
+      { id: 'tophat',  name: 'Top Hat',   move: { name: 'Magic Trick', icon: '🎩', kind: 'magic', magicPower: 7, magicHeal: 9, magicShield: 10, cd: 3 }, unlock: 30 },
+      { id: 'jetpack', name: 'Jetpack',   move: { name: 'Rocket Slam', icon: '🚀', kind: 'attack', power: 9, cd: 4 }, unlock: 52 },
+    ],
+    pattern: [
+      { id: 'none',    name: 'Plain' },
+      { id: 'spots',   name: 'Spots' },
+      { id: 'stripes', name: 'Stripes' },
+      { id: 'scales',  name: 'Scales', unlock: 16 },
+      { id: 'galaxy',  name: 'Galaxy', unlock: 33 },
+    ],
+  },
+
+  // ---- SINGLE PLAYER: the Monster Tower ----
+  // Beat a floor to unlock the next one. skill = how often the computer picks a smart move (0 = random, 1 = always smart).
+  // stars = the NPC monster's level. bonusHp = HP added/removed (negative = easier). Tuned by simulation: ~85% kid wins on floor 1 down to ~25% vs the boss. NPC monsters may use parts kids haven't unlocked yet.
+  solo: { stars: { win: 2, lose: 1, firstClear: 3 }, thinkMs: 1000 },
+  // Difficulty per kid (picked on the tower screen). hp = HP added to every computer monster.
+  // skill = multiplies how often the computer plays smart, skillAdd = added on top. winBonus = extra stars for a win.
+  difficulty: {
+    easy:   { label: 'Easy',   icon: '🙂', hp: -6, skill: 0.4, skillAdd: 0,    winBonus: 0 },
+    medium: { label: 'Medium', icon: '😎', hp: 0,  skill: 1,   skillAdd: 0,    winBonus: 0 },
+    hard:   { label: 'Hard',   icon: '😈', hp: 6,  skill: 1,   skillAdd: 0.25, winBonus: 1 },
+  },
+  npcs: [
+    { name: 'Gloopy',        avatar: '🟢', color: '#3cc451', skill: 0.1, stars: 0, bonusHp: -14,
+      monster: { element: 'plant', color: '#a3d62b', parts: { head: 'round', eyes: 'googly', mouth: 'grin', body: 'blob', arms: 'noodle', legs: 'wiggly', extra: 'none', pattern: 'none' } } },
+    { name: 'Sparky',        avatar: '⚡', color: '#ff9a1f', skill: 0.25, stars: 0, bonusHp: -8,
+      monster: { element: 'fire', color: '#ff9a1f', parts: { head: 'cat', eyes: 'two', mouth: 'tongue', body: 'bean', arms: 'claws', legs: 'long', extra: 'hat', pattern: 'spots' } } },
+    { name: 'Puddles',       avatar: '💧', color: '#1fc8db', skill: 0.35, stars: 5, bonusHp: -9,
+      monster: { element: 'water', color: '#1fc8db', parts: { head: 'alien', eyes: 'three', mouth: 'open', body: 'pear', arms: 'tentacle', legs: 'stubby', extra: 'wings', pattern: 'stripes' } } },
+    { name: 'Bonkers',       avatar: '🤪', color: '#d6336c', skill: 0.45, stars: 10, bonusHp: -8,
+      monster: { element: 'fire', color: '#d6336c', parts: { head: 'dino', eyes: 'angry', mouth: 'fangs', body: 'box', arms: 'gloves', legs: 'chicken', extra: 'tail', pattern: 'none' } } },
+    { name: 'Thornbeast',    avatar: '🌵', color: '#1f8a5b', skill: 0.55, stars: 15, bonusHp: -6,
+      monster: { element: 'plant', color: '#1f8a5b', parts: { head: 'dino', eyes: 'cyclops', mouth: 'fangs', body: 'spiky', arms: 'muscle', legs: 'hooves', extra: 'horns', pattern: 'scales' } } },
+    { name: 'Captain Tidal', avatar: '🌊', color: '#5b5bd6', skill: 0.65, stars: 20, bonusHp: -5,
+      monster: { element: 'water', color: '#5b5bd6', parts: { head: 'box', eyes: 'visor', mouth: 'beak', body: 'shell', arms: 'drill', legs: 'spring', extra: 'cape', pattern: 'none' } } },
+    { name: 'Inferno King',  avatar: '👑', color: '#ff4b3e', skill: 0.8, stars: 25, bonusHp: -1,
+      monster: { element: 'fire', color: '#ff4b3e', parts: { head: 'cloud', eyes: 'stars', mouth: 'mega', body: 'blob', arms: 'muscle', legs: 'wheels', extra: 'tophat', pattern: 'galaxy' } } },
+    { name: 'MECHA ZOINKS',  avatar: '🤖', color: '#5ef1ff', skill: 0.95, stars: 35, bonusHp: -4, boss: true,
+      monster: { element: 'water', color: '#3a8dff', parts: { head: 'robot', eyes: 'visor', mouth: 'mega', body: 'shell', arms: 'drill', legs: 'spring', extra: 'jetpack', pattern: 'galaxy' } } },
+  ],
+
+  // Silly name generator
+  names: {
+    first: ['Sir', 'Lady', 'Captain', 'Mega', 'Professor', 'Little', 'Big', 'King', 'Queen', 'Doctor', 'Mister', 'Super', 'Turbo', 'Shadow', 'Major', 'Ultra'],
+    last:  ['Wobbleton', 'Gloopzilla', 'Snorkels', 'Fluffernut', 'Bonkers', 'Squishface', 'Grumbletum', 'Burpington', 'Wigglebottom',
+            'Bumblebash', 'Snugglefang', 'Zoinks', 'Chomposaurus', 'Blastoid', 'Thunderpants', 'Crunchjaw', 'Gigabyte', 'Spudnik'],
+  },
+
+  parentKey: 'p',        // hold this key...
+  parentHoldMs: 3000,    // ...this long to open the parent menu (or press-and-hold the title)
+  timing: 1,             // battle animation speed multiplier (0.5 = twice as fast)
+};
+
+/* =====================================================================
+   2. GAME LOGIC (pure functions — no screen stuff)
+   ===================================================================== */
+const STAT_SLOTS = ['head', 'eyes', 'mouth', 'body', 'arms', 'legs', 'extra'];
+const Logic = {
+  randInt(rng, n) { return Math.floor(rng() * n); },
+  pick(rng, arr) { return arr[Logic.randInt(rng, arr.length)]; },
+  rollDie(rng) { return 1 + Logic.randInt(rng, CONFIG.diceSides); },
+
+  levelFor(stars) { return 1 + Math.floor(stars / CONFIG.starsPerLevel); },
+  growFor(level) { return Math.min(CONFIG.maxGrow, 1 + (level - 1) * CONFIG.growPerLevel); },
+  rankFor(stars) { let r = CONFIG.ranks[0]; for (const x of CONFIG.ranks) if (stars >= x.stars) r = x; return r.name; },
+  beats(a, b) { return CONFIG.elements[a].beats === b; },
+  elementOfColor(color) {
+    for (const [k, e] of Object.entries(CONFIG.elements)) if (e.colors.includes(color)) return k;
+    return null;
+  },
+
+  // ---- parts & unlocks ----
+  partDef(slot, id) { return CONFIG.parts[slot] ? CONFIG.parts[slot].find(p => p.id === id) : undefined; },
+  unlockAt(slot, id) { const p = Logic.partDef(slot, id); return (p && p.unlock) || 0; },
+  isUnlocked(kid, slot, id) { return kid.totalStars >= Logic.unlockAt(slot, id); },
+  newlyUnlocked(oldStars, newStars) {
+    const out = [];
+    for (const slot of Object.keys(CONFIG.parts))
+      for (const p of CONFIG.parts[slot])
+        if (p.unlock && p.unlock > oldStars && p.unlock <= newStars) out.push({ slot, id: p.id, unlock: p.unlock });
+    return out.sort((a, b) => a.unlock - b.unlock);
+  },
+  nextUnlock(stars) {
+    let best = null;
+    for (const slot of Object.keys(CONFIG.parts))
+      for (const p of CONFIG.parts[slot])
+        if (p.unlock > stars && (!best || p.unlock < best.unlock)) best = { slot, id: p.id, unlock: p.unlock };
+    return best;
+  },
+
+  // ---- stats & moves from parts ----
+  stats(m) {
+    const level = Logic.levelFor(m.stars || 0);
+    const s = { hp: 0, pow: 0, def: 0, luck: 0, traits: [], level };
+    for (const slot of STAT_SLOTS) {
+      const p = Logic.partDef(slot, m.parts[slot]);
+      if (!p) continue;
+      const st = p.stats || {};
+      s.hp += st.hp || 0; s.pow += st.pow || 0; s.def += st.def || 0; s.luck += st.luck || 0;
+      if (p.trait) s.traits.push(p.trait);
+    }
+    s.hp += Math.min(CONFIG.levelHpMax, (level - 1) * CONFIG.hpPerLevel) + (m.bonusHp || 0);
+    s.luck = Math.min(CONFIG.maxLuck, s.luck);
+    s.moves = CONFIG.moveSlots.map(slot => ({ ...Logic.partDef(slot, m.parts[slot]).move, slot }));
+    return s;
+  },
+  moveName(mv, element) { return mv.element ? `${CONFIG.elements[element].word} ${mv.name}` : mv.name; },
+  describeMove(mv, element) {
+    const d = [];
+    if (mv.kind === 'attack') d.push(`${mv.power}+🎲 dmg${mv.hits > 1 ? ` ×${mv.hits} hits` : ''}`);
+    if (mv.kind === 'magic') d.push(`Random: ${mv.magicPower}+🎲 hit, heal ${mv.magicHeal} or shield ${mv.magicShield}`);
+    if (mv.element) d.push(`${CONFIG.elements[element].icon} element`);
+    if (mv.status) d.push(CONFIG.statusText[CONFIG.elements[element].status]);
+    if (mv.critBonus) d.push('crits more');
+    if (mv.sharp) d.push("can't be dodged");
+    if (mv.pierce) d.push('ignores armor & shields');
+    if (mv.breakShield) d.push('breaks shields');
+    if (mv.drain) d.push('heals half the damage');
+    if (mv.giggle) d.push(`their next hit −${mv.giggle}`);
+    if (mv.recoil) d.push(`you take ${mv.recoil}`);
+    if (mv.shield) d.push(`🛡 shield ${mv.shield}`);
+    if (mv.dodgeSelf) d.push('💨 dodge next hit');
+    if (mv.charge) d.push(`⚡ next hit +${mv.charge}`);
+    if (mv.heal) d.push(`💚 heal ${mv.heal}`);
+    if (mv.cd) d.push(`⏳ rest ${mv.cd}`);
+    return d.join(' · ');
+  },
+  // short label for a part tile in the builder
+  partInfo(slot, p, element) {
+    if (p.move) return `${p.move.icon} ${Logic.moveName(p.move, element)}`;
+    const st = p.stats || {}, bits = [];
+    if (st.hp) bits.push(`❤️${st.hp}`); if (st.pow) bits.push(`⚔️+${st.pow}`); if (st.def) bits.push(`🛡️+${st.def}`); if (st.luck) bits.push(`🍀+${st.luck}`);
+    if (p.trait) bits.push({ steady: 'Steady', sharp: 'Sharp', wild: 'Wild crits', regen: 'Regen', thorns: 'Thorns' }[p.trait]);
+    return bits.join(' ');
+  },
+
+  // ---- battle ----
+  fighter(m) {
+    const s = Logic.stats(m);
+    return { name: m.name, element: m.element, hp: s.hp, maxHp: s.hp, pow: s.pow, def: s.def, luck: s.luck, traits: s.traits,
+             moves: s.moves, cd: s.moves.map(() => 0), shield: 0, dodge: false, charge: 0, weak: 0, burn: 0 };
+  },
+  newBattle(monA, monB) { return { f: [Logic.fighter(monA), Logic.fighter(monB)], turn: 0, rounds: 0, over: false, winner: null }; },
+  canUse(b, i) { return !b.over && b.f[b.turn].cd[i] === 0; },
+  heal(F, n) { const h = Math.max(0, Math.min(n, F.maxHp - F.hp)); F.hp += h; return h; },
+  pickSurprise(rng, A) {
+    if (rng() >= CONFIG.surpriseChance) return null;
+    const ok = CONFIG.surprises.filter(s => s.weight > 0 && !(s.id === 'snack' && A.hp >= A.maxHp));
+    let x = rng() * ok.reduce((n, s) => n + s.weight, 0);
+    for (const s of ok) if ((x -= s.weight) < 0) return s.id;
+    return null;
+  },
+
+  // Use move i for the side whose turn it is. Returns a list of events for the screen to animate.
+  // o (tests only): { roll, roll2, surprise (null = none), dodged (true/false), magic ('hit'|'heal'|'shield') }
+  useMove(b, i, rng, o = {}) {
+    if (b.over) throw new Error('battle is over');
+    const t = b.turn, A = b.f[t], D = b.f[1 - t], base = A.moves[i];
+    if (!base || A.cd[i] > 0) throw new Error('move not ready');
+    const has = (F, tr) => F.traits.includes(tr);
+    const ev = [{ type: 'move', side: t, move: i }];
+    let mv = base;
+    if (mv.kind === 'magic') {
+      const pick = o.magic || Logic.pick(rng, ['hit', 'heal', 'shield']);
+      ev.push({ type: 'magic', side: t, pick });
+      mv = pick === 'hit' ? { kind: 'attack', power: base.magicPower } : pick === 'heal' ? { kind: 'self', heal: base.magicHeal } : { kind: 'self', shield: base.magicShield };
+    }
+    if (mv.kind === 'attack') {
+      const sp = o.surprise !== undefined ? o.surprise : Logic.pickSurprise(rng, A);
+      if (sp) ev.push({ type: 'surprise', side: t, id: sp });
+      if (sp === 'snack') { const h = Logic.heal(A, CONFIG.snackHeal); ev.push({ type: 'heal', side: t, amount: h, hp: A.hp }); }
+      let roll = o.roll || Logic.rollDie(rng); const dice = [roll];
+      if (sp === 'double') { const r2 = o.roll2 || Logic.rollDie(rng); dice.push(r2); roll = Math.max(roll, r2); }
+      const critAt = 6 - Math.min(CONFIG.maxLuck, A.luck + (mv.critBonus || 0));
+      const crit = roll >= critAt;
+      ev.push({ type: 'roll', side: t, value: roll, dice, crit });
+      let missed = false;
+      if (D.dodge) {
+        D.dodge = false;
+        if (has(A, 'sharp') || mv.sharp) ev.push({ type: 'dodgeFail', side: 1 - t, sharp: true });
+        else if (o.dodged !== undefined ? o.dodged : rng() < CONFIG.dodgeChance) { missed = true; ev.push({ type: 'miss', side: 1 - t }); }
+        else ev.push({ type: 'dodgeFail', side: 1 - t });
+      }
+      if (!missed) {
+        const glance = !crit && ((roll === 1 && !has(A, 'steady')) || sp === 'banana');
+        let elemMod = 0;
+        if (mv.element) {
+          let strong = Logic.beats(A.element, D.element), weak = Logic.beats(D.element, A.element);
+          if (sp === 'topsy') [strong, weak] = [weak, strong];
+          elemMod = strong ? CONFIG.strongBonus : weak ? -CONFIG.weakPenalty : 0;
+          if (elemMod) ev.push({ type: 'elem', side: t, mod: elemMod, topsy: sp === 'topsy' });
+        }
+        const lucky = sp === 'lucky' ? CONFIG.luckyBonus : 0;
+        const def = mv.pierce ? 0 : D.def;
+        const ot = b.rounds >= CONFIG.overtimeRound ? CONFIG.overtimeBonus : 0;
+        const raw = mv.power + roll + A.pow + A.charge - A.weak + elemMod + lucky + ot - def;
+        let per = Math.max(1, raw);
+        if (crit) per = Math.ceil(per * (has(A, 'wild') ? 2 : CONFIG.critMult));
+        if (glance) per = Math.max(1, Math.floor(per / 2));
+        const hits = mv.hits || 1;
+        ev.push({ type: 'calc', side: t, roll, power: mv.power, pow: A.pow, charge: A.charge, weak: A.weak, elemMod, lucky, ot, def, raw, crit,
+                  wild: crit && has(A, 'wild'), glance, per, hits });
+        if ((mv.breakShield || mv.pierce) && D.shield) { D.shield = 0; ev.push({ type: 'shieldBreak', side: 1 - t }); }
+        const total = per * hits, absorbed = Math.min(D.shield, total), dmg = total - absorbed;
+        D.shield -= absorbed; D.hp = Math.max(0, D.hp - dmg);
+        ev.push({ type: 'hit', side: 1 - t, amount: dmg, absorbed, crit, glance, hits, hp: D.hp, element: mv.element ? A.element : null, slot: base.slot });
+        if (mv.element && mv.status) {
+          const st = CONFIG.elements[A.element].status;
+          if (st === 'burn') { D.burn = CONFIG.burnTurns; ev.push({ type: 'burn', side: 1 - t }); }
+          if (st === 'soak') { D.weak = Math.max(D.weak, CONFIG.soakAmount); ev.push({ type: 'weak', side: 1 - t, amount: D.weak, why: 'soak' }); }
+          if (st === 'sap') { const h = Logic.heal(A, CONFIG.sapHeal); ev.push({ type: 'heal', side: t, amount: h, hp: A.hp }); }
+        }
+        if (mv.giggle) { D.weak = Math.max(D.weak, mv.giggle); ev.push({ type: 'weak', side: 1 - t, amount: D.weak, why: 'giggle' }); }
+        if (mv.drain && dmg > 0) { const h = Logic.heal(A, Math.ceil(dmg / 2)); ev.push({ type: 'heal', side: t, amount: h, hp: A.hp }); }
+        if (has(D, 'thorns') && dmg > 0) { const n = CONFIG.thornsDamage * hits; A.hp = Math.max(0, A.hp - n); ev.push({ type: 'thorns', side: t, amount: n, hp: A.hp }); }
+      }
+      A.charge = 0; A.weak = 0;   // used up by this attack (even on a miss)
+      if (mv.recoil) { A.hp = Math.max(0, A.hp - mv.recoil); ev.push({ type: 'recoil', side: t, amount: mv.recoil, hp: A.hp }); }
+    }
+    if (mv.shield) { A.shield += mv.shield; ev.push({ type: 'shield', side: t, amount: mv.shield, total: A.shield }); }
+    if (mv.dodgeSelf) { A.dodge = true; ev.push({ type: 'dodge', side: t }); }
+    if (mv.charge) { A.charge += mv.charge; ev.push({ type: 'charge', side: t, amount: A.charge }); }
+    if (mv.heal) { const h = Logic.heal(A, mv.heal); ev.push({ type: 'heal', side: t, amount: h, hp: A.hp }); }
+    return Logic.endTurn(b, i, ev);
+  },
+  endTurn(b, i, ev) {
+    const t = b.turn, A = b.f[t], D = b.f[1 - t];
+    b.rounds++;
+    const ko = (loser, why) => { b.over = true; b.winner = 1 - loser; ev.push({ type: 'ko', side: loser, why }); return ev; };
+    if (D.hp <= 0) return ko(1 - t);
+    if (A.hp <= 0) return ko(t);
+    if (A.traits.includes('regen')) { const h = Logic.heal(A, CONFIG.regenHeal); if (h) ev.push({ type: 'heal', side: t, amount: h, hp: A.hp, why: 'regen' }); }
+    A.cd = A.cd.map(c => Math.max(0, c - 1)); A.cd[i] = A.moves[i].cd || 0;
+    b.turn = 1 - t;
+    const N = b.f[b.turn];
+    if (N.burn > 0) {   // burn hurts at the start of your turn
+      N.burn--; N.hp = Math.max(0, N.hp - CONFIG.burnDamage);
+      ev.push({ type: 'burnTick', side: b.turn, amount: CONFIG.burnDamage, hp: N.hp });
+      if (N.hp <= 0) return ko(b.turn, 'burn');
+    }
+    if (b.rounds >= CONFIG.maxRounds) {   // safety net
+      const p = b.f.map(F => F.hp / F.maxHp);
+      return ko(p[0] >= p[1] ? 1 : 0, 'time');
+    }
+    if (b.rounds === CONFIG.overtimeRound) ev.push({ type: 'overtime' });
+    ev.push({ type: 'turn', side: b.turn });
+    return ev;
+  },
+
+  // ---- single player: NPC opponents ----
+  diffOf(d) { return CONFIG.difficulty[d] || CONFIG.difficulty.medium; },
+  npcMonster(i, diff) { const n = CONFIG.npcs[i]; return { id: 'npc' + i, name: n.name, ...n.monster, stars: n.stars || 0, bonusHp: (n.bonusHp || 0) + Logic.diffOf(diff).hp }; },
+  npcSkill(i, diff) { const d = Logic.diffOf(diff); return Math.min(1, CONFIG.npcs[i].skill * d.skill + d.skillAdd); },
+  // Computer picks a move. skill 0..1 = chance of a smart (scored) move instead of a random one.
+  aiChoose(b, rng, skill) {
+    const F = b.f[b.turn], O = b.f[1 - b.turn];
+    const usable = F.moves.map((m, i) => i).filter(i => Logic.canUse(b, i));
+    if (rng() >= skill) return Logic.pick(rng, usable);
+    const hurt = 1 - F.hp / F.maxHp;
+    const score = i => {
+      const m = F.moves[i];
+      if (m.kind === 'magic') return 6 + hurt * 4 + rng() * 0.5;
+      let v = 0;
+      if (m.kind === 'attack') {
+        const el = m.element ? (Logic.beats(F.element, O.element) ? CONFIG.strongBonus : Logic.beats(O.element, F.element) ? -CONFIG.weakPenalty : 0) : 0;
+        let dmg = Math.max(1, m.power + 3.5 + F.pow + F.charge - F.weak + el - (m.pierce ? 0 : O.def)) * (m.hits || 1);
+        if (O.shield && !(m.pierce || m.breakShield)) dmg = Math.max(0, dmg - O.shield);
+        if (O.dodge && !(m.sharp || F.traits.includes('sharp'))) dmg *= 1 - CONFIG.dodgeChance;
+        v = dmg + (dmg >= O.hp ? 20 : 0) + (m.status ? 2 : 0) + (m.giggle ? 1.5 : 0) + (m.drain ? dmg * hurt : 0) - (m.recoil && F.hp <= m.recoil + 2 ? 20 : 0);
+      }
+      if (m.heal) v += Math.min(m.heal, F.maxHp - F.hp) * (hurt > 0.4 ? 1.3 : 0.4);
+      if (m.shield) v += m.shield * (0.3 + hurt);
+      if (m.dodgeSelf && !F.dodge) v += 2 + hurt * 3;
+      if (m.charge) v += F.charge ? 0.5 : m.charge * 0.9;
+      return v + rng() * 0.5;
+    };
+    return usable.sort((x, y) => score(y) - score(x))[0];
+  },
+  // Solo result: only the kid's side earns stars. floor = NPC index. First clear of the next floor unlocks the one after.
+  applySoloResult(save, side, floor, won, diff) {
+    const kid = Logic.findKid(save, side.kidId);
+    const firstClear = won && floor === kid.tower;
+    const st = CONFIG.solo.stars;
+    const ev = Logic.award(save, side, won, (won ? st.win + Logic.diffOf(diff).winBonus : st.lose) + (firstClear ? st.firstClear : 0));
+    if (firstClear) kid.tower = floor + 1;
+    return { ...ev, firstClear, floor, champion: firstClear && kid.tower === CONFIG.npcs.length };
+  },
+
+  // ---- lookups ----
+  findKid(save, kidId) { return save.kids.find(k => k.id === kidId) || null; },
+  findMonster(save, kidId, monId) { const k = Logic.findKid(save, kidId); return k ? k.monsters.find(m => m.id === monId) || null : null; },
+
+  // ---- monsters ----
+  randomName(rng) {
+    const n = CONFIG.names;
+    return rng() < 0.3 ? Logic.pick(rng, n.last) : Logic.pick(rng, n.first) + ' ' + Logic.pick(rng, n.last);
+  },
+  randomMonster(kid, rng) {
+    const element = Logic.pick(rng, Object.keys(CONFIG.elements));
+    const parts = {};
+    for (const slot of Object.keys(CONFIG.parts)) {
+      const ok = CONFIG.parts[slot].filter(p => Logic.isUnlocked(kid, slot, p.id));
+      parts[slot] = Logic.pick(rng, ok).id;
+    }
+    return { name: Logic.randomName(rng), element, color: Logic.pick(rng, CONFIG.elements[element].colors), parts };
+  },
+  createMonster(save, kidId, draft) {
+    const kid = Logic.findKid(save, kidId);
+    if (!kid) throw new Error('no such kid');
+    if (kid.monsters.length >= CONFIG.maxMonstersPerKid) throw new Error('monster slots full');
+    const m = {
+      id: 'm' + (save.nextId++), name: String(draft.name || '').trim().slice(0, 20) || 'Monster',
+      element: draft.element, color: draft.color, parts: { ...draft.parts },
+      stars: 0, wins: 0, battles: 0, createdAt: Date.now(),
+    };
+    kid.monsters.push(m);
+    return m;
+  },
+  updateMonster(save, kidId, monId, draft) {
+    const m = Logic.findMonster(save, kidId, monId);
+    if (!m) throw new Error('no such monster');
+    m.name = String(draft.name || '').trim().slice(0, 20) || m.name;
+    m.element = draft.element; m.color = draft.color; m.parts = { ...draft.parts };
+    return m;
+  },
+  deleteMonster(save, kidId, monId) {
+    const kid = Logic.findKid(save, kidId);
+    kid.monsters = kid.monsters.filter(m => m.id !== monId);
+  },
+  resetKid(save, kidId) {
+    const kid = Logic.findKid(save, kidId);
+    kid.totalStars = 0; kid.monsters = [];
+  },
+
+  // Award stars after a battle. sides = [{kidId, monId}, {kidId, monId}], winner = 0 or 1.
+  applyBattleResult(save, sides, winner) {
+    return sides.map((s, i) => ({ side: i, ...Logic.award(save, s, i === winner, i === winner ? CONFIG.stars.win : CONFIG.stars.lose) }));
+  },
+  award(save, s, won, gained) {
+    const kid = Logic.findKid(save, s.kidId), mon = Logic.findMonster(save, s.kidId, s.monId);
+    const oldLevel = Logic.levelFor(mon.stars), oldKidStars = kid.totalStars;
+    mon.stars += gained; mon.battles++; if (won) mon.wins++;
+    kid.totalStars += gained;
+    return {
+      kidId: s.kidId, monId: s.monId, won, gained,
+      oldLevel, newLevel: Logic.levelFor(mon.stars),
+      newParts: Logic.newlyUnlocked(oldKidStars, kid.totalStars),
+      oldRank: Logic.rankFor(oldKidStars), newRank: Logic.rankFor(kid.totalStars),
+    };
+  },
+};
+
+/* =====================================================================
+   3. SAVE / LOAD (localStorage + JSON backup). v1 saves load fine.
+   ===================================================================== */
+const Store = {
+  KEY: 'monsterMaker.save.v1',
+
+  fresh() {
+    return {
+      version: 2, setupDone: false, settings: { sound: true, voice: true }, nextId: 1,
+      kids: CONFIG.kids.map((k, i) => ({ id: 'k' + (i + 1), name: k.name, color: k.color, avatar: k.avatar, totalStars: 0, tower: 0, difficulty: 'medium', monsters: [] })),
+    };
+  },
+
+  // Check & repair data (used on load and import). Throws if it is not a Monster Maker save.
+  // Missing / unknown parts (e.g. 'mouth' in v1 saves) get the first option of that slot.
+  normalize(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.kids)) throw new Error('Not a Monster Maker save');
+    const base = Store.fresh();
+    const out = {
+      version: 2, setupDone: !!d.setupDone,
+      settings: { sound: d.settings ? d.settings.sound !== false : true, voice: d.settings ? d.settings.voice !== false : true },
+      nextId: Number.isFinite(d.nextId) ? d.nextId : 1,
+      kids: [],
+    };
+    let maxId = 0;
+    base.kids.forEach((bk, i) => {
+      const k = d.kids[i] || {};
+      const kid = {
+        id: bk.id, name: typeof k.name === 'string' && k.name.trim() ? k.name.slice(0, 20) : bk.name,
+        color: typeof k.color === 'string' ? k.color : bk.color,
+        avatar: typeof k.avatar === 'string' ? k.avatar : bk.avatar,
+        totalStars: Math.max(0, Number(k.totalStars) || 0), monsters: [],
+        tower: Math.min(CONFIG.npcs.length, Math.max(0, Math.floor(Number(k.tower) || 0))),
+        difficulty: CONFIG.difficulty[k.difficulty] ? k.difficulty : 'medium',
+      };
+      (Array.isArray(k.monsters) ? k.monsters : []).slice(0, CONFIG.maxMonstersPerKid).forEach(m => {
+        if (!m || typeof m !== 'object') return;
+        const element = CONFIG.elements[m.element] ? m.element : 'fire';
+        const parts = {};
+        for (const slot of Object.keys(CONFIG.parts))
+          parts[slot] = m.parts && Logic.partDef(slot, m.parts[slot]) ? m.parts[slot] : CONFIG.parts[slot][0].id;
+        const id = typeof m.id === 'string' ? m.id : 'm' + (out.nextId++);
+        maxId = Math.max(maxId, parseInt(id.slice(1), 10) || 0);
+        kid.monsters.push({
+          id, name: String(m.name || 'Monster').slice(0, 20), element,
+          color: CONFIG.elements[element].colors.includes(m.color) ? m.color : CONFIG.elements[element].colors[0],
+          parts, stars: Math.max(0, Number(m.stars) || 0), wins: Math.max(0, Number(m.wins) || 0),
+          battles: Math.max(0, Number(m.battles) || 0), createdAt: Number(m.createdAt) || Date.now(),
+        });
+      });
+      out.kids.push(kid);
+    });
+    out.nextId = Math.max(out.nextId, maxId + 1);
+    return out;
+  },
+
+  load(storage) {
+    let raw = null;
+    try {
+      raw = storage.getItem(Store.KEY);
+      if (!raw) return Store.fresh();
+      return Store.normalize(JSON.parse(raw));
+    } catch (e) {
+      try { if (raw) storage.setItem(Store.KEY + '.broken', raw); } catch (_) {}
+      return Store.fresh();
+    }
+  },
+  save(storage, data) { storage.setItem(Store.KEY, JSON.stringify(data)); },
+
+  exportJSON(data) { return JSON.stringify({ app: 'monster-maker', exportedAt: new Date().toISOString(), data }, null, 2); },
+  importJSON(text) {
+    const parsed = JSON.parse(text);
+    return Store.normalize(parsed && parsed.app === 'monster-maker' ? parsed.data : parsed);
+  },
+};
+</script>
+
+<!-- =====================================================================
+     PART B: EVERYTHING ON SCREEN
+     ===================================================================== -->
+<script id="ui">
+'use strict';
+let S = Store.load(localStorage);          // the whole save
+function persist() { try { Store.save(localStorage, S); } catch (e) { console.warn('save failed', e); } }
+
+const $ = sel => document.querySelector(sel);
+const app = $('#app');
+const sleep = ms => new Promise(r => setTimeout(r, ms * CONFIG.timing * (location.search.includes('fast') ? 0.05 : 1)));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getKid = id => Logic.findKid(S, id);
+const kidStyle = kid => `style="--kc:${kid.color}"`;
+const EL = id => CONFIG.elements[id];
+
+/* =====================================================================
+   4. SOUND (Web Audio — every sound is made from scratch)
+   ===================================================================== */
+const Sound = (() => {
+  let ctx = null;
+  function ac() {
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  const on = () => S.settings.sound;
+  function tone({ freq = 440, to = null, type = 'sine', dur = 0.2, vol = 0.2, delay = 0 }) {
+    const c = ac(); if (!c || !on()) return;
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noise({ dur = 0.1, vol = 0.2, delay = 0, freq = 2000, to = null, type = 'bandpass' }) {
+    const c = ac(); if (!c || !on()) return;
+    const t = c.currentTime + delay;
+    const buf = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * dur)), c.sampleRate);
+    const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(c.destination); src.start(t);
+  }
+  const notes = (list, gap, opts) => list.forEach((f, i) => tone({ freq: f, delay: i * gap, ...opts }));
+  return {
+    unlock: ac,
+    click()  { tone({ freq: 500, to: 800, dur: 0.06, vol: 0.12, type: 'triangle' }); },
+    pop()    { tone({ freq: 300, to: 1100, dur: 0.1, vol: 0.16 }); },
+    roar()   { tone({ freq: 190, to: 60, dur: 0.6, vol: 0.2, type: 'sawtooth' }); noise({ dur: 0.55, vol: 0.25, freq: 600, type: 'lowpass' }); },
+    whoosh() { noise({ dur: 0.35, vol: 0.3, freq: 400, to: 3000 }); },
+    dice()   { for (let i = 0; i < 8; i++) noise({ dur: 0.04, vol: 0.3, delay: i * 0.09 + Math.random() * 0.03, freq: 2500 + Math.random() * 2500 }); },
+    hit()    { noise({ dur: 0.15, vol: 0.5, freq: 350, type: 'lowpass' }); tone({ freq: 220, to: 70, dur: 0.2, vol: 0.3, type: 'triangle' }); },
+    slash()  { noise({ dur: 0.18, vol: 0.35, freq: 6000, to: 1200, type: 'highpass' }); tone({ freq: 160, to: 70, dur: 0.15, vol: 0.25, type: 'triangle', delay: 0.05 }); },
+    crit()   { tone({ freq: 1568, dur: 0.4, vol: 0.15, type: 'triangle' }); tone({ freq: 2093, dur: 0.5, vol: 0.12, type: 'sine', delay: 0.06 }); },
+    zap()    { notes([1200, 600, 1400, 500, 1600], 0.04, { dur: 0.05, vol: 0.12, type: 'square' }); },
+    fire()   { noise({ dur: 0.5, vol: 0.35, freq: 900, to: 300, type: 'lowpass' }); },
+    water()  { noise({ dur: 0.45, vol: 0.3, freq: 2500, to: 600 }); tone({ freq: 700, to: 300, dur: 0.25, vol: 0.1, delay: 0.1 }); },
+    plant()  { noise({ dur: 0.3, vol: 0.25, freq: 1800, to: 4000 }); tone({ freq: 300, to: 500, dur: 0.2, vol: 0.12, type: 'triangle' }); },
+    heal()   { notes([660, 880, 1175], 0.08, { dur: 0.25, vol: 0.12 }); },
+    shield() { tone({ freq: 900, dur: 0.4, vol: 0.1, type: 'triangle' }); tone({ freq: 1350, dur: 0.4, vol: 0.07, type: 'sine' }); },
+    power()  { tone({ freq: 200, to: 900, dur: 0.45, vol: 0.14, type: 'sawtooth' }); },
+    miss()   { tone({ freq: 600, to: 200, dur: 0.3, vol: 0.14, type: 'triangle' }); },
+    sparkle(){ notes([1318, 1568, 2093], 0.07, { dur: 0.15, vol: 0.1, type: 'triangle' }); },
+    dizzy()  { tone({ freq: 900, to: 200, dur: 1.0, vol: 0.15, type: 'triangle' }); tone({ freq: 120, to: 60, dur: 0.3, vol: 0.25, delay: 1.0 }); },
+    fanfare(){ notes([523, 659, 784], 0.13, { dur: 0.15, vol: 0.18, type: 'triangle' }); tone({ freq: 1046, dur: 0.7, vol: 0.2, type: 'triangle', delay: 0.4 });
+               tone({ freq: 784, dur: 0.7, vol: 0.1, type: 'square', delay: 0.4 }); },
+    cheer()  { noise({ dur: 1.2, vol: 0.1, freq: 1500 }); notes([784, 988, 1175, 1568], 0.1, { dur: 0.2, vol: 0.1 }); },
+  };
+})();
+
+/* =====================================================================
+   5. VOICE (speechSynthesis — only a few key moments)
+   ===================================================================== */
+function say(text) {
+  if (!S.settings.voice || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; u.pitch = 1.05; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* =====================================================================
+   6. MONSTER ART (SVG drawn in code). viewBox: x 0..200, y -62..230
+   Each part gets c = {main, dark, light, fill(gradient)}. Arms & legs draw the
+   LEFT side only; the right side is a mirror image.
+   ===================================================================== */
+const OL = '#1a1330';
+const SK = `stroke="${OL}" stroke-width="4" stroke-linejoin="round"`;
+let UID = 0;
+function shade(hex, amt) { // amt < 0 darker, > 0 lighter
+  const n = parseInt(hex.slice(1), 16); const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  const ch = v => Math.round(v + (t - v) * p);
+  return '#' + ((1 << 24) | (ch(n >> 16) << 16) | (ch((n >> 8) & 255) << 8) | ch(n & 255)).toString(16).slice(1);
+}
+const noodle = (d, w, color) =>
+  `<path d="${d}" fill="none" stroke="${OL}" stroke-width="${w + 8}" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const mirror = s => `<g transform="translate(200,0) scale(-1,1)">${s}</g>`;
+const both = s => s + mirror(s);
+const withAttrs = (shape, attrs) => shape.replace(/\/>$/, ` ${attrs}/>`);
+const eye = (cx, cy, r, px = 0, py = 0) =>
+  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" ${SK}/><circle cx="${cx + px}" cy="${cy + py}" r="${r * 0.5}" fill="${OL}"/>` +
+  `<circle cx="${cx + px - r * 0.18}" cy="${cy + py - r * 0.2}" r="${r * 0.17}" fill="#fff"/>`;
+const starPath = (cx, cy, R, r) => {
+  let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+    d += (i ? 'L' : 'M') + (cx + rad * Math.cos(a)).toFixed(1) + ' ' + (cy + rad * Math.sin(a)).toFixed(1); }
+  return d + 'Z';
+};
+
+const ART = {
+  legs: {
+    stubby:  c => `<rect x="62" y="160" width="28" height="54" rx="13" fill="${c.main}" ${SK}/><ellipse cx="72" cy="216" rx="21" ry="10" fill="${c.dark}" ${SK}/>`,
+    long:    c => noodle('M82 168 C 64 188, 92 200, 72 216', 15, c.main) + `<ellipse cx="66" cy="219" rx="17" ry="8" fill="${c.dark}" ${SK}/>`,
+    chicken: c => noodle('M80 172 L76 212', 6, '#ffb43b') + noodle('M76 212 L60 222 M76 212 L76 225 M76 212 L92 222', 5, '#ffb43b'),
+    wiggly:  c => noodle('M84 168 C 56 182, 98 198, 66 220', 17, c.dark),
+    spring:  c => noodle('M80 166 L64 174 L94 182 L64 190 L94 198 L64 206 L80 212', 5, '#b8c0cc') + `<ellipse cx="78" cy="217" rx="18" ry="8" fill="${c.dark}" ${SK}/>`,
+    hooves:  c => `<rect x="58" y="158" width="34" height="48" rx="14" fill="${c.main}" ${SK}/><rect x="55" y="200" width="40" height="22" rx="7" fill="#3b2f2f" ${SK}/>` +
+                  `<path d="M75 202 L75 220" stroke="${OL}" stroke-width="3"/>`,
+    wheels:  c => noodle('M80 170 L76 200', 10, c.main) + `<circle cx="74" cy="210" r="16" fill="#3a3f4b" ${SK}/><circle cx="74" cy="210" r="6" fill="#ffd23f"/>`,
+  },
+  // body: shape = outline element (used for the fill AND the pattern clip), back = drawn behind, belly = drawn on top of pattern
+  body: {
+    blob:  c => ({ shape: '<ellipse cx="100" cy="142" rx="60" ry="50"/>', belly: `<ellipse cx="100" cy="152" rx="34" ry="28" fill="${c.light}" opacity=".85"/>` }),
+    box:   c => ({ shape: '<rect x="40" y="94" width="120" height="96" rx="24"/>', belly: `<rect x="66" y="118" width="68" height="56" rx="16" fill="${c.light}" opacity=".85"/>` }),
+    pear:  c => ({ shape: '<path d="M100 92 C 140 92 168 160 156 180 Q 100 200 44 180 C 32 160 60 92 100 92 Z"/>', belly: `<ellipse cx="100" cy="160" rx="36" ry="22" fill="${c.light}" opacity=".85"/>` }),
+    bean:  c => ({ shape: '<ellipse cx="100" cy="140" rx="46" ry="56"/>', belly: `<ellipse cx="100" cy="148" rx="26" ry="34" fill="${c.light}" opacity=".85"/>` }),
+    spiky: c => ({ shape: '<ellipse cx="100" cy="142" rx="60" ry="50"/>', belly: `<ellipse cx="100" cy="152" rx="34" ry="28" fill="${c.light}" opacity=".85"/>`,
+                   back: both(`<path d="M46 112 L18 106 L42 130 L10 142 L44 154 L18 174 L56 168 Z" fill="${c.dark}" ${SK}/>`) +
+                         `<path d="M70 98 L78 70 L92 94 L100 64 L108 94 L122 70 L130 98 Z" fill="${c.dark}" ${SK}/>` }),
+    shell: c => ({ shape: '<ellipse cx="100" cy="142" rx="56" ry="52"/>',
+                   back: both(`<path d="M50 120 C 30 130, 30 160, 52 176" fill="none" stroke="${shade(c.main, -0.5)}" stroke-width="14" stroke-linecap="round"/>`),
+                   belly: `<rect x="68" y="106" width="64" height="74" rx="22" fill="#f2e2b3" ${SK}/>` +
+                          `<path d="M70 130 L130 130 M70 154 L130 154 M100 108 L100 178" stroke="#b8975a" stroke-width="3.5"/>` }),
+  },
+  pattern: {
+    none:    c => '',
+    spots:   c => [[62, 120, 9], [138, 116, 11], [54, 158, 7], [148, 160, 9], [82, 100, 6], [122, 184, 7], [74, 182, 8], [150, 136, 5]]
+                    .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.dark}" opacity=".45"/>`).join(''),
+    stripes: c => [10, 40, 70, 100, 130, 160, 190].map(x => `<path d="M${x} 80 l-46 130" stroke="${c.dark}" stroke-width="11" opacity=".38"/>`).join(''),
+    scales:  c => { let s = ''; for (let row = 0, y = 98; y < 200; y += 13, row++) for (let x = 30 + (row % 2) * 8; x < 175; x += 16)
+                      s += `<path d="M${x - 8} ${y} a8 8 0 0 0 16 0" fill="none" stroke="${c.dark}" stroke-width="2.5" opacity=".5"/>`; return s; },
+    galaxy:  c => `<rect x="0" y="80" width="200" height="130" fill="#1a1150" opacity=".55"/>` +
+                  [[60, 120], [90, 108], [140, 126], [120, 160], [70, 170], [150, 175], [100, 140], [52, 145], [130, 105], [85, 188]]
+                    .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.6 : 2.6}" fill="#fff"/>`).join('') +
+                  `<path d="${starPath(112, 182, 5, 2)}" fill="#ffd23f"/>`,
+  },
+  arms: {
+    noodle:   c => noodle('M52 130 C 30 130, 26 112, 18 98', 12, c.main) + `<circle cx="16" cy="94" r="11" fill="${c.main}" ${SK}/>`,
+    claws:    c => noodle('M52 138 L30 128', 14, c.main) +
+                   `<path d="M30 126 C 6 126, 2 102, 20 96 C 16 110, 22 116, 32 116 Z" fill="${c.dark}" ${SK}/>` +
+                   `<path d="M30 130 C 10 136, 8 152, 22 154 C 18 144, 24 140, 34 136 Z" fill="${c.dark}" ${SK}/>`,
+    tentacle: c => noodle('M50 140 C 26 150, 42 170, 22 184 C 12 190, 10 178, 18 176', 12, c.main) +
+                   `<circle cx="34" cy="158" r="3" fill="${c.light}"/><circle cx="28" cy="174" r="3" fill="${c.light}"/>`,
+    tiny:     c => noodle('M50 128 L38 142', 10, c.main) + noodle('M38 142 L30 141 M38 142 L35 150', 4, c.main),
+    gloves:   c => noodle('M52 132 C 38 132, 32 122, 28 112', 11, c.main) + `<rect x="16" y="108" width="18" height="9" rx="3" fill="#fff" ${SK}/>` +
+                   `<ellipse cx="24" cy="96" rx="16" ry="15" fill="#e63946" ${SK}/><ellipse cx="34" cy="90" rx="6" ry="5" fill="#e63946" ${SK}/>` +
+                   `<ellipse cx="18" cy="90" rx="5" ry="3" fill="#fff" opacity=".5"/>`,
+    muscle:   c => noodle('M52 134 L30 122 L26 98', 16, c.main) + `<ellipse cx="34" cy="112" rx="15" ry="12" fill="${c.main}" ${SK}/>` +
+                   `<circle cx="26" cy="90" r="13" fill="${c.main}" ${SK}/>`,
+    drill:    c => noodle('M52 134 L34 126', 12, c.main) + `<path d="M40 114 L38 140 L2 124 Z" fill="#c4cad6" ${SK}/>` +
+                   `<path d="M30 118 L29 136 M21 120 L20 131 M12 121 L12 127" stroke="#6b7280" stroke-width="3"/>`,
+  },
+  head: {
+    round: c => `<circle cx="100" cy="66" r="42" fill="${c.fill}" ${SK}/>`,
+    box:   c => `<rect x="56" y="26" width="88" height="82" rx="20" fill="${c.fill}" ${SK}/>`,
+    cat:   c => both(`<path d="M64 44 L58 8 L90 30 Z" fill="${c.main}" ${SK}/><path d="M66 36 L64 18 L80 30 Z" fill="${c.light}"/>`) +
+                `<circle cx="100" cy="66" r="42" fill="${c.fill}" ${SK}/>`,
+    alien: c => `<ellipse cx="100" cy="68" rx="58" ry="38" fill="${c.fill}" ${SK}/>`,
+    dino:  c => `<path d="M70 38 L78 18 L88 32 L98 12 L108 30 L120 16 L124 38 Z" fill="${c.dark}" ${SK}/>` +
+                `<path d="M58 72 C 56 34, 120 24, 140 44 C 164 50, 170 74, 158 90 C 146 108, 66 110, 58 72 Z" fill="${c.fill}" ${SK}/>` +
+                `<ellipse cx="150" cy="62" rx="3" ry="2" fill="${OL}"/><ellipse cx="160" cy="66" rx="3" ry="2" fill="${OL}"/>`,
+    cloud: c => { const C = [[72, 64, 26], [100, 46, 30], [128, 64, 26], [86, 86, 24], [114, 86, 24], [100, 70, 30]];
+                  return C.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${OL}" stroke="${OL}" stroke-width="8"/>`).join('') +
+                         C.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.main}"/>`).join(''); },
+    robot: c => both(`<rect x="44" y="56" width="14" height="22" rx="4" fill="#9aa3b5" ${SK}/>`) +
+                `<rect x="56" y="26" width="88" height="82" rx="12" fill="${c.fill}" ${SK}/>` +
+                `<rect x="64" y="40" width="72" height="44" rx="10" fill="${OL}" opacity=".25"/>` +
+                both(`<circle cx="64" cy="34" r="3" fill="#c4cad6"/><circle cx="64" cy="100" r="3" fill="#c4cad6"/>`),
+  },
+  mouth: {
+    grin:   c => `<path d="M82 84 Q100 106 118 84 Z" fill="#5a1428" ${SK}/><path d="M89 86 L94 95 L99 86 Z" fill="#fff"/>`,
+    fangs:  c => `<path d="M80 86 Q100 100 120 86" fill="none" stroke="${OL}" stroke-width="4" stroke-linecap="round"/>` +
+                 both(`<path d="M84 88 L89 102 L94 90 Z" fill="#fff" ${SK}/>`),
+    tongue: c => `<path d="M82 82 Q100 104 118 82 Z" fill="#5a1428" ${SK}/><path d="M96 92 Q104 114 114 92 Z" fill="#ff6f91" ${SK}/>`,
+    open:   c => `<ellipse cx="100" cy="92" rx="17" ry="14" fill="#5a1428" ${SK}/>` +
+                 `<path d="M86 84 L90 90 L95 83 L100 90 L105 83 L110 90 L114 84 Z" fill="#fff"/><ellipse cx="100" cy="99" rx="8" ry="4" fill="#ff6f91"/>`,
+    beak:   c => `<path d="M82 80 L100 106 L118 80 Z" fill="#ffb43b" ${SK}/><path d="M86 86 L114 86" stroke="${OL}" stroke-width="3"/>`,
+    mega:   c => `<path d="M66 80 Q100 124 134 80 Z" fill="#5a1428" ${SK}/>` +
+                 `<path d="M70 81 L76 90 L82 82 L88 92 L94 83 L100 93 L106 83 L112 92 L118 82 L124 90 L130 81 Z" fill="#fff"/>` +
+                 `<path d="M84 108 L90 100 L96 108 L102 99 L108 108 L114 101 L118 106 Q100 116 84 108 Z" fill="#fff"/>`,
+  },
+  eyes: {
+    two:     c => eye(84, 60, 12, 2, 1) + eye(116, 60, 12, -2, 1),
+    cyclops: c => eye(100, 58, 19, 0, 2),
+    three:   c => eye(80, 64, 9) + eye(100, 50, 10) + eye(120, 64, 9),
+    googly:  c => eye(84, 58, 14, -4, 5) + eye(118, 62, 9, 3, -3),
+    angry:   c => eye(84, 62, 11, 2, 2) + eye(116, 62, 11, -2, 2) + both(`<path d="M70 44 L96 54" stroke="${OL}" stroke-width="7" stroke-linecap="round"/>`),
+    stars:   c => `<path d="${starPath(84, 60, 14, 6)}" fill="#ffd23f" ${SK}/><path d="${starPath(116, 60, 14, 6)}" fill="#ffd23f" ${SK}/>`,
+    visor:   c => `<rect x="64" y="47" width="72" height="24" rx="12" fill="#141b33" ${SK}/>` +
+                  `<rect x="70" y="53" width="60" height="8" rx="4" fill="#5ef1ff" opacity=".85"/><rect x="74" y="55" width="16" height="3" rx="1.5" fill="#fff"/>`,
+    sleepy:  c => eye(84, 60, 12, 0, 4) + eye(116, 60, 12, 0, 4) +
+                  `<path d="M71 60 A13 13 0 0 1 97 60 Z" fill="${c.dark}" ${SK}/><path d="M103 60 A13 13 0 0 1 129 60 Z" fill="${c.dark}" ${SK}/>`,
+  },
+  extra: { // back:true = drawn behind everything
+    none:    { draw: c => '' },
+    horns:   { draw: c => both(`<path d="M76 36 C 66 22, 64 10, 72 -2 C 78 12, 86 22, 90 30 Z" fill="#fff4d6" ${SK}/>`) },
+    wings:   { back: true, draw: c => both(`<path d="M54 118 C 20 88, 2 100, 4 66 C 18 80, 26 74, 32 86 C 34 74, 44 76, 48 90 Z" fill="${c.light}" ${SK}/>`) },
+    tail:    { back: true, draw: c => noodle('M140 176 C 178 186, 192 160, 178 140', 14, c.main) + `<path d="M170 140 L190 126 L188 152 Z" fill="${c.dark}" ${SK}/>` },
+    hat:     { draw: c => `<path d="M80 34 L100 -14 L120 34 Z" fill="#ffd23f" ${SK}/><path d="M88 16 L112 16 M84 26 L116 26" stroke="#ff5fa2" stroke-width="5"/>` +
+                          `<circle cx="100" cy="-16" r="8" fill="#ff5fa2" ${SK}/>` },
+    antenna: { draw: c => both(noodle('M88 30 C 84 14, 78 8, 72 2', 3, OL) + `<circle cx="72" cy="0" r="9" fill="#ffd23f" ${SK}/>`) },
+    cape:    { back: true, draw: c => `<path d="M62 100 C 40 150, 30 196, 22 224 L178 224 C 170 196, 160 150, 138 100 Z" fill="#c1121f" ${SK}/>` +
+                                      `<path d="M74 108 C 58 156, 52 196, 48 220 L152 220 C 148 196, 142 156, 126 108 Z" fill="#8d0c16" opacity=".55"/>` },
+    tophat:  { draw: c => `<rect x="68" y="22" width="64" height="11" rx="5" fill="#2a2a35" ${SK}/><rect x="80" y="-16" width="40" height="40" rx="4" fill="#2a2a35" ${SK}/>` +
+                          `<rect x="80" y="12" width="40" height="7" fill="#e63946"/>` },
+    jetpack: { back: true, draw: c => both(`<rect x="28" y="92" width="26" height="62" rx="12" fill="#9aa3b5" ${SK}/><rect x="32" y="100" width="6" height="40" rx="3" fill="#fff" opacity=".5"/>` +
+                                           `<path class="flame" d="M32 156 Q41 196 50 156 Z" fill="#ffb800"/><path class="flame" d="M36 156 Q41 180 46 156 Z" fill="#fff3a0"/>`) },
+  },
+};
+const CROWN = `<g class="crown"><path d="M72 -30 L68 -58 L86 -42 L100 -60 L114 -42 L132 -58 L128 -30 Z" fill="#ffd23f" ${SK}/>` +
+  `<circle cx="100" cy="-40" r="5" fill="#e63946"/><circle cx="82" cy="-36" r="3.5" fill="#3a8dff"/><circle cx="118" cy="-36" r="3.5" fill="#3a8dff"/></g>`;
+const SPARKLES = `<g><path class="twinkle" d="${starPath(20, 30, 12, 4)}" fill="#ffd23f"/><path class="twinkle" d="${starPath(182, 70, 10, 3.5)}" fill="#fff"/>` +
+  `<path class="twinkle" d="${starPath(176, 196, 12, 4)}" fill="#ffd23f"/></g>`;
+
+// m = {element, color, parts, stars?}. opts: {still, grow, level}
+function monsterSVG(m, opts = {}) {
+  const u = ++UID;
+  const c = { main: m.color, dark: shade(m.color, -0.32), light: shade(m.color, 0.55), fill: `url(#g${u})` };
+  const p = m.parts, ex = ART.extra[p.extra] || ART.extra.none;
+  const level = opts.level || Logic.levelFor(m.stars || 0);
+  const grow = opts.grow ? `style="transform:scale(${Logic.growFor(level)});transform-origin:50% 92%"` : '';
+  const body = ART.body[p.body](c);
+  const arm = ART.arms[p.arms](c), leg = ART.legs[p.legs](c);
+  return `<svg class="mon${opts.still ? ' still' : ''}" viewBox="0 -62 200 292" ${grow} xmlns="http://www.w3.org/2000/svg">` +
+    `<defs><radialGradient id="g${u}" cx="36%" cy="28%" r="80%"><stop offset="0" stop-color="${shade(m.color, 0.4)}"/>` +
+    `<stop offset=".55" stop-color="${m.color}"/><stop offset="1" stop-color="${shade(m.color, -0.38)}"/></radialGradient>` +
+    `<clipPath id="c${u}">${body.shape}</clipPath></defs>` +
+    `<ellipse cx="100" cy="224" rx="62" ry="9" fill="rgba(0,0,0,.3)"/>` +
+    (level >= CONFIG.sparkleLevel ? SPARKLES : '') +
+    `<g class="bob">${ex.back ? ex.draw(c) : ''}</g>` +
+    leg + mirror(leg) +
+    `<g class="bob">` +
+      (body.back || '') +
+      withAttrs(body.shape, `fill="${c.fill}" ${SK}`) +
+      `<g clip-path="url(#c${u})">${ART.pattern[p.pattern || 'none'](c)}</g>` +
+      (body.belly || '') +
+      `<g class="armL">${arm}</g><g class="armR">${mirror(arm)}</g>` +
+      ART.head[p.head](c) +
+      `<ellipse cx="80" cy="40" rx="13" ry="6" fill="#fff" opacity=".22" transform="rotate(-28 80 40)"/>` +
+      ART.mouth[p.mouth](c) +
+      `<g class="eyes">${ART.eyes[p.eyes](c)}</g>` +
+      (!ex.back ? ex.draw(c) : '') +
+    `</g>` +
+    (level >= CONFIG.crownLevel ? CROWN : '') +
+    `</svg>`;
+}
+
+/* =====================================================================
+   7. CONFETTI
+   ===================================================================== */
+const Confetti = (() => {
+  const cv = $('#confetti'), cx = cv.getContext('2d');
+  let parts = [], running = false;
+  const colors = ['#ff5fa2', '#ffd23f', '#3a8dff', '#22b24c', '#ff9a1f', '#9b5cff', '#5ef1ff'];
+  function step() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of parts) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.r += p.vr;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore();
+    }
+    parts = parts.filter(p => p.y < cv.height + 40);
+    if (parts.length) requestAnimationFrame(step); else { running = false; cx.clearRect(0, 0, cv.width, cv.height); }
+  }
+  return {
+    burst(n = 200) {
+      cv.width = innerWidth; cv.height = innerHeight;
+      for (let i = 0; i < n; i++) parts.push({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.6,
+        vx: (Math.random() - 0.5) * 5, vy: 2 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+        w: 8 + Math.random() * 8, h: 5 + Math.random() * 5, c: colors[i % colors.length] });
+      if (!running) { running = true; requestAnimationFrame(step); }
+    },
+  };
+})();
+
+/* =====================================================================
+   8. POPUPS (tap to continue / yes-no)
+   ===================================================================== */
+function popup(html, kc = '#ff5fa2') {
+  return new Promise(resolve => {
+    const layer = $('#popup');
+    layer.innerHTML = `<div class="popup" style="--kc:${kc}">${html}<button class="btn" style="--kc:${kc}">Continue</button></div>`;
+    layer.classList.add('show');
+    const close = () => { layer.classList.remove('show'); layer.innerHTML = ''; layer.onclick = null; Sound.click(); resolve(); };
+    setTimeout(() => { layer.onclick = close; }, 600); // small delay so a double-tap doesn't skip it
+  });
+}
+function confirmPopup(html, kc = '#ff5fa2') {
+  return new Promise(resolve => {
+    const layer = $('#popup');
+    layer.innerHTML = `<div class="popup" style="--kc:${kc}">${html}<div class="topbar" style="justify-content:center">
+      <button class="btn" style="--kc:#e63946" data-yes>Delete</button><button class="btn gray" data-no>Keep</button></div></div>`;
+    layer.classList.add('show');
+    const done = v => { layer.classList.remove('show'); layer.innerHTML = ''; Sound.click(); resolve(v); };
+    layer.querySelector('[data-yes]').onclick = () => done(true);
+    layer.querySelector('[data-no]').onclick = () => done(false);
+  });
+}
+
+/* =====================================================================
+   9. SCREENS
+   ===================================================================== */
+const titleHTML = () => `<h1 class="title" data-hold="parent">MONSTER MAKER</h1><button class="corner-btn" data-act="fullscreen" title="Fullscreen">⛶</button>`;
+const STATS_MAX = { hp: 38, pow: 3, def: 4, luck: 2 };
+function statBars(m) {
+  const s = Logic.stats(m);
+  const row = (icon, label, v, max, col) => `<span>${icon} ${label}</span><div class="bar"><div style="width:${Math.min(100, 100 * v / max)}%;background:${col}"></div></div><span class="num">${v}</span>`;
+  const traits = s.traits.map(t => CONFIG.traitText[t]).join(' · ');
+  return `<div class="statgrid">${row('❤️', 'HP', s.hp, STATS_MAX.hp, '#3ddc84')}${row('⚔️', 'Power', s.pow, STATS_MAX.pow, '#ff5a36')}` +
+    `${row('🛡️', 'Armor', s.def, STATS_MAX.def, '#5ef1ff')}${row('🍀', 'Luck', s.luck, STATS_MAX.luck, '#ffd23f')}</div>` +
+    (traits ? `<div class="hint" style="font-size:clamp(11px,1.15vw,15px);margin-top:.6vh">✨ ${traits}</div>` : '');
+}
+function moveCards(m) {
+  const s = Logic.stats(m);
+  return `<div class="movelist">${s.moves.map(mv => `<div class="mcard"><div class="mi">${mv.icon}</div><div style="min-width:0">
+    <div class="slot">${CONFIG.slots.find(x => x.id === mv.slot).label}</div><div class="mn">${Logic.moveName(mv, m.element)}</div>
+    <div class="md">${Logic.describeMove(mv, m.element)}</div></div></div>`).join('')}</div>`;
+}
+const elChip = el => `<span class="elchip" style="background:${EL(el).bg}">${EL(el).icon} ${EL(el).name}</span>`;
+
+// ---------- 9a. Setup (first run) ----------
+function renderSetup() {
+  app.innerHTML = `<div class="setup-title">${titleHTML()}</div><div class="who">Who's playing?</div>
+    <div class="setup-grid">${S.kids.map(k => `
+      <div class="kid-setup" ${kidStyle(k)}>
+        <div class="avatar">${k.avatar}</div>
+        <input class="name-in" data-kid="${k.id}" maxlength="12" value="${esc(k.name)}">
+        <div class="choice-row">${CONFIG.avatars.map(a => `<button class="chip ${a === k.avatar ? 'on' : ''}" data-act="setAvatar" data-kid="${k.id}" data-v="${a}">${a}</button>`).join('')}</div>
+        <div class="choice-row">${CONFIG.kidColors.map(col => `<button class="chip ${col === k.color ? 'on' : ''}" style="background:${col}" data-act="setKidColor" data-kid="${k.id}" data-v="${col}"></button>`).join('')}</div>
+      </div>`).join('')}
+    </div>
+    <button class="btn go huge" data-act="finishSetup">Let's go</button>`;
+  app.querySelectorAll('.name-in').forEach(inp => inp.addEventListener('input', () => { getKid(inp.dataset.kid).name = inp.value.trim() || 'Player'; persist(); }));
+}
+
+// ---------- 9b. Home ----------
+function renderHome() {
+  app.innerHTML = `${titleHTML()}<div class="tagline">Build · Battle · Level up</div>
+    <div class="kid-grid">${S.kids.map(k => `
+      <div class="kid-tile" ${kidStyle(k)} data-act="openLair" data-kid="${k.id}">
+        <div class="avatar">${k.avatar}</div>
+        <div class="kname">${esc(k.name)}</div>
+        <div class="kstars">⭐ ${k.totalStars} <span class="rank">${Logic.rankFor(k.totalStars)}</span> <span class="rank">🗼 ${k.tower}/${CONFIG.npcs.length}</span></div>
+        <div class="mini-mons">${k.monsters.map(m => monsterSVG(m, { still: true })).join('') || '<div class="empty-plus">＋</div>'}</div>
+      </div>`).join('')}
+    </div>
+    <div class="home-btns"><button class="btn huge" style="--kc:#ff3d7f" data-act="startPick">⚔️ 2 Players</button>
+      <button class="btn huge" style="--kc:#7b5cff" data-act="startSolo">🗼 Solo Tower</button></div>`;
+}
+
+// ---------- 9c. Lair (one kid's monsters) ----------
+function renderLair(kidId) {
+  const kid = getKid(kidId);
+  const next = Logic.nextUnlock(kid.totalStars);
+  const prevAt = [0, ...Object.values(CONFIG.parts).flat().map(p => p.unlock || 0)].filter(x => x <= kid.totalStars).sort((a, b) => b - a)[0];
+  const cards = kid.monsters.map(m => {
+    const lvl = Logic.levelFor(m.stars), into = m.stars % CONFIG.starsPerLevel;
+    return `<div class="mon-card" data-act="editMonster" data-kid="${kid.id}" data-mon="${m.id}">
+      <button class="trash" data-act="askDelete" data-kid="${kid.id}" data-mon="${m.id}" title="Delete">🗑</button>
+      <div class="meta">${elChip(m.element)} <span class="lv">LV ${lvl}</span> <span>${m.wins}W · ${m.battles - m.wins}L</span></div>
+      <div class="art">${monsterSVG(m, { grow: true })}</div>
+      <div class="mname">${esc(m.name)}</div>
+      <div class="xpbar" title="Stars to next level"><div style="width:${100 * into / CONFIG.starsPerLevel}%"></div></div>
+      ${statBars(m)}
+    </div>`;
+  }).join('');
+  const add = kid.monsters.length < CONFIG.maxMonstersPerKid ? `<div class="mon-card new" data-act="newMonster" data-kid="${kid.id}">＋<span>NEW MONSTER</span></div>` : '';
+  const pct = next ? 100 * (kid.totalStars - prevAt) / (next.unlock - prevAt) : 100;
+  app.innerHTML = `<div class="topbar" ${kidStyle(kid)}><button class="btn small gray" data-act="home">← Back</button>
+      <div class="who"><span class="avatar">${kid.avatar}</span> ${esc(kid.name)} <span class="rank">${Logic.rankFor(kid.totalStars)}</span></div>
+      <div class="grow"></div>
+      <div class="hint">⭐ ${kid.totalStars} ${next ? `<div class="progress"><div style="width:${pct}%"></div></div> 🎁 next part at ⭐${next.unlock}` : '· all parts unlocked!'}</div></div>
+    <div class="mon-row" ${kidStyle(kid)}>${cards}${add}</div>`;
+}
+
+// ---------- 9d. Monster builder ----------
+let B = null; // builder state
+function openBuilder(kidId, monId, returnTo) {
+  const kid = getKid(kidId);
+  const m = monId ? Logic.findMonster(S, kidId, monId) : null;
+  const draft = m ? JSON.parse(JSON.stringify({ name: m.name, element: m.element, color: m.color, parts: m.parts, stars: m.stars }))
+                  : { ...Logic.randomMonster(kid, Math.random), stars: 0 };
+  B = { kidId, monId, returnTo, draft, tab: 'paint' };
+  renderBuilder();
+}
+function renderBuilder() {
+  const kid = getKid(B.kidId);
+  app.innerHTML = `<div class="topbar" ${kidStyle(kid)}><button class="btn small gray" data-act="builderBack">← Back</button>
+      <div class="who"><span class="avatar">${kid.avatar}</span> ${B.monId ? 'Edit monster' : 'New monster'}</div><div class="grow"></div>
+      <button class="btn small" data-act="randMonster">🎲 Randomize</button>
+      <button class="btn go" data-act="builderDone">✔ Done</button></div>
+    <div class="builder" ${kidStyle(kid)}>
+      <div class="bcol">
+        <div class="panel stagebox" id="stagebox">
+          <div id="elemBadge"></div>
+          <div class="big-mon" id="bigMon"></div>
+          <div class="name-row"><input id="monName" maxlength="16" value="${esc(B.draft.name)}">
+            <button class="btn small" data-act="randName" title="Random name">🎲</button></div>
+        </div>
+        <div class="panel statbox" id="statbox"></div>
+      </div>
+      <div class="bcol">
+        <div class="tabs">${CONFIG.slots.map(t => `<button class="tab ${B.tab === t.id ? 'on' : ''}" data-act="tab" data-v="${t.id}"><span class="ti">${t.icon}</span>${t.label}</button>`).join('')}</div>
+        <div class="panel" id="options" style="flex:1;min-height:0;display:flex"></div>
+        <div id="movesBox"></div>
+      </div>
+    </div>`;
+  $('#monName').addEventListener('input', e => { B.draft.name = e.target.value; });
+  updatePreview(); renderOptions();
+}
+function updatePreview(boing) {
+  const el = EL(B.draft.element);
+  $('#stagebox').style.setProperty('--elc', el.bg);
+  $('#elemBadge').innerHTML = elChip(B.draft.element);
+  const big = $('#bigMon');
+  big.innerHTML = monsterSVG(B.draft);
+  if (boing) { big.classList.remove('boing'); void big.offsetWidth; big.classList.add('boing'); }
+  $('#statbox').innerHTML = statBars(B.draft);
+  $('#movesBox').innerHTML = moveCards(B.draft);
+}
+function partTile(slot, p, kid) {
+  const preview = monsterSVG({ ...B.draft, parts: { ...B.draft.parts, [slot]: p.id } }, { still: true });
+  const info = Logic.partInfo(slot, p, B.draft.element);
+  if (!Logic.isUnlocked(kid, slot, p.id))
+    return `<div class="opt locked">${preview}<div class="lock">🔒<br>⭐ ${p.unlock}</div><div class="oname">???</div><div class="oinfo"></div></div>`;
+  return `<div class="opt ${B.draft.parts[slot] === p.id ? 'on' : ''}" data-act="pickPart" data-slot="${slot}" data-v="${p.id}" title="${esc(p.move ? Logic.describeMove(p.move, B.draft.element) : '')}">
+    ${preview}<div class="oname">${p.name}</div><div class="oinfo">${info}</div></div>`;
+}
+function renderOptions() {
+  const kid = getKid(B.kidId), box = $('#options');
+  if (B.tab === 'paint') {
+    box.innerHTML = `<div class="paint"><div class="elem-row">${Object.entries(CONFIG.elements).map(([k, e]) => `
+      <div class="elem-col" style="background:linear-gradient(180deg, ${e.bg}, ${shade(e.bg, -0.45)})"><div class="big">${e.icon}</div>${e.name.toUpperCase()}
+        <div class="beats">beats ${EL(e.beats).icon} ${EL(e.beats).name}</div>
+        <div class="swatches">${e.colors.map(col => `<button class="swatch ${B.draft.color === col ? 'on' : ''}" style="background:${col}" data-act="pickColor" data-v="${col}"></button>`).join('')}</div>
+      </div>`).join('')}</div>
+      <div class="pattern-row">${CONFIG.parts.pattern.map(p => partTile('pattern', p, kid)).join('')}</div></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="options">${CONFIG.parts[B.tab].map(p => partTile(B.tab, p, kid)).join('')}</div>`;
+}
+function builderDone() {
+  if (!B.draft.name.trim()) B.draft.name = Logic.randomName(Math.random);
+  const mon = B.monId ? Logic.updateMonster(S, B.kidId, B.monId, B.draft) : Logic.createMonster(S, B.kidId, B.draft);
+  persist();
+  Sound.fanfare();
+  const { kidId, returnTo } = B; B = null;
+  if (returnTo === 'pick') chooseMon(kidId, mon.id); else renderLair(kidId);
+}
+
+// ---------- 9e. Battle pick (who vs who) ----------
+let P = null;
+function startPick() { P = { stage: 0, sides: [], kidId: null }; renderPick(); }
+function renderPick() {
+  const n = P.stage + 1;
+  if (!P.kidId) {
+    app.innerHTML = `<div class="topbar"><button class="btn small gray" data-act="${P.stage ? 'pickBack' : 'home'}">← Back</button>
+        <div class="who">${P.mode === 'solo' ? '🗼 Solo Tower — who is playing?' : `Player ${n} — who are you?`}</div></div>
+      <div class="kid-grid">${S.kids.map(k => `
+        <div class="kid-tile ${P.sides[0] && P.sides[0].kidId === k.id ? 'disabled' : ''}" ${kidStyle(k)} data-act="pickKid" data-kid="${k.id}">
+          <div class="avatar">${k.avatar}</div><div class="kname">${esc(k.name)}</div>
+          <div class="mini-mons">${k.monsters.map(m => monsterSVG(m, { still: true })).join('') || '<div class="empty-plus">＋</div>'}</div>
+        </div>`).join('')}</div>`;
+  } else {
+    const kid = getKid(P.kidId);
+    app.innerHTML = `<div class="topbar" ${kidStyle(kid)}><button class="btn small gray" data-act="pickUnkid">← Back</button>
+        <div class="who"><span class="avatar">${kid.avatar}</span> ${esc(kid.name)}, choose your fighter</div></div>
+      <div class="mon-row" ${kidStyle(kid)}>${kid.monsters.map(m => `
+        <div class="mon-card" data-act="chooseMon" data-kid="${kid.id}" data-mon="${m.id}">
+          <div class="meta">${elChip(m.element)} <span class="lv">LV ${Logic.levelFor(m.stars)}</span></div>
+          <div class="art">${monsterSVG(m, { grow: true })}</div><div class="mname">${esc(m.name)}</div>${statBars(m)}</div>`).join('')}</div>`;
+  }
+}
+function pickKid(kidId) {
+  const kid = getKid(kidId);
+  if (kid.monsters.length === 0) { openBuilder(kidId, null, 'pick'); return; }
+  if (kid.monsters.length === 1) { chooseMon(kidId, kid.monsters[0].id); return; }
+  P.kidId = kidId; renderPick();
+}
+function chooseMon(kidId, monId) {
+  if (!P) { renderHome(); return; }
+  P.sides[P.stage] = { kidId, monId }; P.kidId = null;
+  if (P.mode === 'solo') renderTower();
+  else if (P.stage === 0) { P.stage = 1; renderPick(); } else startBattle(P.sides);
+}
+
+// ---------- 9f. Solo tower ----------
+function renderTower() {
+  const side = P.sides[0], kid = getKid(side.kidId), mon = Logic.findMonster(S, side.kidId, side.monId);
+  app.innerHTML = `<div class="topbar" ${kidStyle(kid)}><button class="btn small gray" data-act="towerBack">← Back</button>
+      <div class="who"><span class="avatar">${kid.avatar}</span> Monster Tower</div><div class="grow"></div>
+      <div class="diffpick">${Object.entries(CONFIG.difficulty).map(([id, d]) => `<button class="${kid.difficulty === id ? 'on' : ''}" data-act="setDiff" data-d="${id}">${d.icon} ${d.label}</button>`).join('')}</div>
+      <div class="hint">Fighter: <b>${esc(mon.name)}</b> ${elChip(mon.element)} · 🗼 ${kid.tower}/${CONFIG.npcs.length}</div></div>
+    <div class="tower">${CONFIG.npcs.map((n, i) => {
+      const state = i < kid.tower ? 'done' : i === kid.tower ? 'next' : 'locked';
+      const m = Logic.npcMonster(i, kid.difficulty), d = Math.max(1, Math.min(5, Math.ceil(Logic.npcSkill(i, kid.difficulty) * 5 + Logic.diffOf(kid.difficulty).hp / 6)));
+      return `<div class="floor ${state}" style="--kc:${n.color}" ${state !== 'locked' ? `data-act="fight" data-floor="${i}"` : ''}>
+        <div class="fl-top"><span>FLOOR ${i + 1}</span>${state === 'done' ? '<span class="fl-badge">✔ CLEARED</span>' : state === 'next' ? '<span class="fl-badge go">⚔ FIGHT</span>' : '<span class="fl-badge">🔒</span>'}</div>
+        <div class="art">${monsterSVG(m, { still: state === 'locked' })}</div>
+        <div class="fl-name">${state === 'locked' ? '???' : `${n.avatar} ${esc(n.name)}`}${n.boss ? ' <span class="rank">BOSS</span>' : ''}</div>
+        <div class="fl-meta">${elChip(m.element)} <span class="lv">LV ${Logic.levelFor(m.stars)}</span> <span class="diff">${'★'.repeat(d)}${'☆'.repeat(5 - d)}</span></div>
+      </div>`; }).join('')}</div>`;
+}
+
+/* =====================================================================
+   10. BATTLE
+   ===================================================================== */
+let BT = null;
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const dieHTML = n => Array.from({ length: 9 }, (_, i) => `<span class="${PIPS[n].includes(i) ? 'pip' : ''}"></span>`).join('');
+const sideData = i => {
+  const s = BT.sides[i];
+  if (s.npc !== undefined) { const n = CONFIG.npcs[s.npc]; return { kid: { name: n.name + (s.diff && s.diff !== 'medium' ? ' · ' + Logic.diffOf(s.diff).label : ''), color: n.color, avatar: n.avatar, npc: true }, mon: Logic.npcMonster(s.npc, s.diff) }; }
+  return { kid: getKid(s.kidId), mon: Logic.findMonster(S, s.kidId, s.monId) };
+};
+const isNpcTurn = () => !!BT && BT.sides[BT.b.turn].npc !== undefined;
+const isSolo = () => !!BT && BT.sides.some(s => s.npc !== undefined);
+const hpColor = p => p > 0.5 ? 'linear-gradient(90deg,#1fbf5b,#3ddc84)' : p > 0.25 ? 'linear-gradient(90deg,#e0a100,#ffc23d)' : 'linear-gradient(90deg,#c9184a,#ff4d6d)';
+
+function triangleSVG() {
+  const N = { fire: [100, 32], plant: [168, 150], water: [32, 150] };
+  const arrows = [['fire', 'M116 58 L150 118'], ['plant', 'M138 154 L62 154'], ['water', 'M50 118 L84 58']];
+  return `<svg class="tri" viewBox="0 0 200 186"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 Z" fill="context-stroke"/></marker></defs>
+    ${arrows.map(([el, d]) => `<path id="arr-${el}" class="arrow" d="${d}" marker-end="url(#ah)"/>`).join('')}
+    ${Object.entries(N).map(([el, [x, y]]) => `<circle cx="${x}" cy="${y}" r="27" fill="${EL(el).bg}" stroke="rgba(255,255,255,.6)" stroke-width="4"/>
+      <text x="${x}" y="${y + 10}" font-size="28" text-anchor="middle">${EL(el).icon}</text>`).join('')}</svg>`;
+}
+function setTopsy(on) {
+  const tri = app.querySelector('.tri'); if (!tri) return;
+  tri.classList.toggle('topsy', on);
+  tri.querySelectorAll('.arrow').forEach(a => { a.removeAttribute(on ? 'marker-end' : 'marker-start'); a.setAttribute(on ? 'marker-start' : 'marker-end', 'url(#ah)'); });
+}
+
+function startBattle(sides) {
+  BT = { sides: sides.map(s => ({ ...s })), busy: false };
+  const d = [sideData(0), sideData(1)];
+  BT.b = Logic.newBattle(d[0].mon, d[1].mon);
+  const pcard = (i) => { const { kid, mon } = d[i]; return `
+    <div class="panel pcard ${i ? 'right' : ''}" id="pc${i}" ${kidStyle(kid)}>
+      <div class="pc-top"><span class="avatar">${kid.avatar}</span><div><div class="pc-kid">${esc(kid.name)}</div>
+        <div class="pc-mon">${EL(mon.element).icon} ${esc(mon.name)} <span class="lv">LV ${Logic.levelFor(mon.stars)}</span></div></div></div>
+      <div class="hpbar"><div class="hpghost" id="hpg${i}"></div><div class="hpfill" id="hp${i}"></div><div class="hptext" id="hpt${i}"></div></div>
+      <div class="chips" id="chips${i}"></div></div>`; };
+  const stage = (i) => `<div class="stage s${i}" style="--elc:${EL(d[i].mon.element).bg}">
+      <div class="fwrap" id="fw${i}"><div class="fighter" id="f${i}"><div class="flip">${monsterSVG(d[i].mon, { grow: true })}</div></div>
+        <div class="bubble" id="bub${i}"></div></div><div class="platform"></div></div>`;
+  app.innerHTML = `<div class="hud">${pcard(0)}<div class="turnpill" id="turnpill"></div>${pcard(1)}</div>
+    <div class="arena" id="arena">${stage(0)}
+      <div class="center">${triangleSVG()}<div class="die hide" id="die">${dieHTML(1)}</div>
+        <div class="calc" id="calc"></div><div class="bigtext" id="bigtext"></div><div class="surprise" id="surprise"></div></div>
+      ${stage(1)}</div>
+    <div class="log" id="log">First to 0 HP loses. Pick a move!</div>
+    <div class="movebar" id="movebar"></div>`;
+  [0, 1].forEach(i => setHP(i, BT.b.f[i].hp, true));
+  refreshStatus();
+  showTurn();
+}
+function setHP(i, hp, instant) {
+  const F = BT.b.f[i], p = hp / F.maxHp;
+  const fill = $('#hp' + i), ghost = $('#hpg' + i);
+  if (instant) { fill.style.transition = ghost.style.transition = 'none'; }
+  fill.style.width = `${100 * p}%`; fill.style.background = hpColor(p); ghost.style.width = `${100 * p}%`;
+  $('#hpt' + i).textContent = `${hp} / ${F.maxHp}`;
+  if (instant) { void fill.offsetWidth; fill.style.transition = ghost.style.transition = ''; }
+}
+function refreshStatus() {
+  [0, 1].forEach(i => {
+    const F = BT.b.f[i]; let s = '';
+    if (F.shield) s += `<span class="chip-s">🛡 ${F.shield}</span>`;
+    if (F.dodge) s += `<span class="chip-s">💨 Dodge</span>`;
+    if (F.charge) s += `<span class="chip-s">⚡ +${F.charge}</span>`;
+    if (F.weak) s += `<span class="chip-s bad">😵 −${F.weak}</span>`;
+    if (F.burn) s += `<span class="chip-s bad">🔥 ${F.burn}</span>`;
+    $('#chips' + i).innerHTML = s;
+    $('#bub' + i).classList.toggle('on', F.shield > 0);
+    const fw = $('#fw' + i), old = fw.querySelector('.burnfx');
+    if (F.burn && !old) fw.insertAdjacentHTML('beforeend', '<div class="burnfx">🔥</div>'); else if (!F.burn && old) old.remove();
+  });
+}
+function showTurn() {
+  const t = BT.b.turn, { kid, mon } = sideData(t), F = BT.b.f[t], O = BT.b.f[1 - t];
+  const pill = $('#turnpill');
+  pill.style.setProperty('--kc', kid.color);
+  pill.innerHTML = `<small>ROUND ${Math.floor(BT.b.rounds / 2) + 1}</small>${esc(kid.name)}'s turn`;
+  [0, 1].forEach(i => $('#pc' + i).classList.toggle('active', i === t));
+  const bar = $('#movebar');
+  bar.style.setProperty('--kc', kid.color);
+  bar.classList.remove('locked');
+  bar.innerHTML = F.moves.map((mv, i) => {
+    let tag = '';
+    if (mv.element) tag = Logic.beats(F.element, O.element) ? `<span class="mv-tag good">▲ +${CONFIG.strongBonus}</span>` :
+                          Logic.beats(O.element, F.element) && CONFIG.weakPenalty ? `<span class="mv-tag bad">▼ −${CONFIG.weakPenalty}</span>` : '';
+    const cd = F.cd[i];
+    return `<button class="mv ${cd ? 'cool' : ''}" data-act="move" data-i="${i}">
+      <div class="mv-top"><span class="mv-icon">${mv.icon}</span><div><div class="mv-slot">${CONFIG.slots.find(x => x.id === mv.slot).label}</div>
+      <div class="mv-name">${Logic.moveName(mv, F.element)}</div></div></div>
+      <div class="mv-desc">${Logic.describeMove(mv, F.element)}</div>${tag}${cd ? `<div class="mv-cd">⏳ ${cd}</div>` : ''}</button>`;
+  }).join('');
+  if (kid.npc) {   // computer's turn: show its moves (locked), "think", then pick one
+    bar.classList.add('locked');
+    setLog(`🤖 <b>${esc(kid.name)}</b> is thinking…`);
+    const bt = BT;
+    setTimeout(() => {
+      if (BT !== bt || BT.busy || BT.b.over || !isNpcTurn()) return;
+      const s = BT.sides[BT.b.turn]; doMove(Logic.aiChoose(BT.b, Math.random, Logic.npcSkill(s.npc, s.diff)));
+    }, CONFIG.solo.thinkMs * CONFIG.timing * (location.search.includes('fast') ? 0.05 : 1));
+  } else say(isSolo() ? 'Your turn' : `${kid.name}'s turn`);
+}
+const setLog = html => { $('#log').innerHTML = html; };
+function bigText(text, color = '#fff') { const b = $('#bigtext'); b.textContent = text; b.style.color = color; b.classList.remove('pop'); void b.offsetWidth; if (text) b.classList.add('pop'); }
+function anim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function floatNum(side, text, cls) {
+  const el = document.createElement('div'); el.className = 'floatnum ' + cls; el.textContent = text;
+  el.style.marginLeft = `${(Math.random() - 0.5) * 6}vw`;
+  $('#fw' + side).appendChild(el); setTimeout(() => el.remove(), 1400);
+}
+function particles(side, emoji, n = 10) {
+  const fw = $('#fw' + side);
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('div'); p.className = 'particle';
+    p.textContent = Array.isArray(emoji) ? emoji[k % emoji.length] : emoji;
+    const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 8;
+    p.style.setProperty('--dx', `${Math.cos(a) * r}vw`); p.style.setProperty('--dy', `${Math.sin(a) * r}vh`); p.style.setProperty('--rot', `${(Math.random() - 0.5) * 360}deg`);
+    fw.appendChild(p); setTimeout(() => p.remove(), 900);
+  }
+}
+// attacker lunges toward the defender (Web Animations API)
+function lunge(side) {
+  const dir = side === 0 ? 1 : -1;
+  $('#f' + side).animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dir * 10}vw) rotate(${dir * 8}deg)` }, { transform: 'translateX(0)' }],
+    { duration: 420 * CONFIG.timing, easing: 'ease-in-out' });
+}
+// element attacks fire a projectile across the arena
+function projectile(side, emoji) {
+  const arena = $('#arena'), a = arena.getBoundingClientRect();
+  const from = $('#fw' + side).getBoundingClientRect(), to = $('#fw' + (1 - side)).getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'particle'; el.textContent = emoji;
+  el.style.cssText = `animation:none;font-size:clamp(40px,5vw,72px);left:${from.left + from.width / 2 - a.left}px;top:${from.top + from.height * 0.45 - a.top}px`;
+  arena.appendChild(el);
+  const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+  el.animate([{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: `translate(calc(-50% + ${dx / 2}px), -120%) scale(1.2)` },
+              { transform: `translate(calc(-50% + ${dx}px), -50%) scale(1)` }], { duration: 450 * CONFIG.timing, easing: 'ease-in' });
+  setTimeout(() => el.remove(), 450 * CONFIG.timing);
+}
+const NAME = i => esc(BT.b.f[i].name);
+
+async function doMove(i) {
+  if (!BT || BT.busy || BT.b.over || !Logic.canUse(BT.b, i)) return;
+  BT.busy = true; $('#movebar').classList.add('locked');
+  const btn = $('#movebar').children[i]; if (btn) btn.classList.add('picked');
+  const evs = Logic.useMove(BT.b, i, Math.random);
+  await playEvents(evs);
+  refreshStatus();
+  if (BT.b.over) return finishBattle();
+  BT.busy = false;
+  showTurn();
+}
+
+async function playEvents(evs) {
+  const die = $('#die'), calc = $('#calc');
+  let lastMove = null;
+  for (const e of evs) {
+    const F = BT.b.f[e.side];
+    switch (e.type) {
+      case 'move': {
+        const mv = F.moves[e.move]; lastMove = mv;
+        die.classList.add('hide'); die.classList.remove('crit'); calc.innerHTML = ''; bigText('');
+        app.querySelectorAll('.arrow').forEach(a => a.classList.remove('glow'));
+        setLog(`<b>${NAME(e.side)}</b> used <b>${mv.icon} ${Logic.moveName(mv, F.element)}</b>!`);
+        if (mv.kind === 'self') { Sound.power(); anim($('#f' + e.side), 'power'); }
+        else Sound.roar();
+        await sleep(650);
+        break;
+      }
+      case 'magic': {
+        bigText({ hit: '🎩 Magic: ATTACK!', heal: '🎩 Magic: HEAL!', shield: '🎩 Magic: SHIELD!' }[e.pick], '#ffd36b'); Sound.sparkle();
+        await sleep(900); break;
+      }
+      case 'surprise': {
+        const sp = CONFIG.surprises.find(s => s.id === e.id), box = $('#surprise');
+        box.innerHTML = `<div class="sicon">${sp.icon}</div><div>${sp.text}</div><small>${sp.sub}</small>`;
+        box.className = 'surprise show'; Sound.sparkle();
+        if (e.id === 'topsy') setTopsy(true);
+        await sleep(1500); box.className = 'surprise';
+        break;
+      }
+      case 'roll': {
+        die.classList.remove('hide'); die.classList.add('rolling'); Sound.dice();
+        const spin = setInterval(() => { die.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6)); }, 80);
+        await sleep(800); clearInterval(spin); die.classList.remove('rolling');
+        if (e.dice.length > 1) { die.innerHTML = dieHTML(e.dice[0]); calc.innerHTML = `🎲 ${e.dice[0]} … rolling again`; await sleep(600);
+          die.classList.add('rolling'); Sound.dice(); await sleep(500); die.classList.remove('rolling'); calc.innerHTML = `🎲 ${e.dice[0]} and ${e.dice[1]} → keep <b>${e.value}</b>`; }
+        die.innerHTML = dieHTML(e.value);
+        if (e.crit) { die.classList.add('crit'); Sound.crit(); bigText('CRITICAL!', '#ffb800'); }
+        await sleep(450); break;
+      }
+      case 'miss':   { Sound.whoosh(); lunge(1 - e.side); await sleep(200); anim($('#f' + e.side), 'dodge'); bigText('DODGED!', '#5ef1ff'); floatNum(e.side, 'MISS', 'info'); await sleep(900); break; }
+      case 'dodgeFail': { bigText(e.sharp ? "Can't dodge that!" : 'Dodge failed!', '#ff8fa3'); await sleep(700); break; }
+      case 'elem': {
+        const A = BT.b.f[e.side], D = BT.b.f[1 - e.side];
+        const winEl = e.mod > 0 ? A.element : D.element, loseEl = e.mod > 0 ? D.element : A.element;
+        $('#arr-' + (e.topsy ? loseEl : winEl)).classList.add('glow');
+        bigText(e.mod > 0 ? `STRONG! +${e.mod}` : `WEAK ${e.mod}`, e.mod > 0 ? '#3ddc84' : '#ff4d6d');
+        await sleep(800); break;
+      }
+      case 'calc': {
+        const parts = [`🎲 ${e.roll}`];
+        if (e.power) parts.push(`+ ${e.power} move`);
+        if (e.pow) parts.push(`+ ${e.pow} power`);
+        if (e.charge) parts.push(`+ ${e.charge} ⚡`);
+        if (e.elemMod) parts.push(`${e.elemMod > 0 ? '+' : '−'} ${Math.abs(e.elemMod)} ${EL(F.element).icon}`);
+        if (e.lucky) parts.push(`+ ${e.lucky} ⭐`);
+        if (e.ot) parts.push(`+ ${e.ot} ⏱️`);
+        if (e.weak) parts.push(`− ${e.weak} 😵`);
+        if (e.def) parts.push(`− ${e.def} armor`);
+        let line = `${parts.join(' ')} = <b>${Math.max(1, e.raw)}</b>`;
+        if (e.crit) line += ` · crit ×${e.wild ? 2 : CONFIG.critMult} → <b>${e.per}</b>`;
+        if (e.glance) line += ` · ${e.roll === 1 ? 'weak roll' : 'slipped'} ½ → <b>${e.per}</b>`;
+        if (e.hits > 1) line += ` · ×${e.hits} hits`;
+        calc.innerHTML = line;
+        await sleep(e.crit || e.glance || e.hits > 1 ? 900 : 650); break;
+      }
+      case 'shieldBreak': { Sound.slash(); bigText('SHIELD BROKEN!', '#5ef1ff'); $('#bub' + e.side).classList.remove('on'); await sleep(600); break; }
+      case 'hit': {
+        const att = 1 - e.side;
+        if (e.element) { projectile(att, EL(e.element).icon); Sound[e.element](); await sleep(420); }
+        else { lunge(att); await sleep(200); }
+        e.crit ? Sound.crit() : (e.slot === 'arms' ? Sound.slash() : Sound.hit());
+        anim($('#f' + e.side), 'hit');
+        if (e.crit || e.amount >= 10) anim(app, 'shake');
+        particles(e.side, e.element ? [EL(e.element).icon, '✨'] : ['💥', '⭐', '✦'], e.crit ? 16 : 9);
+        if (e.absorbed) floatNum(e.side, `🛡 −${e.absorbed}`, 'info');
+        if (e.amount) floatNum(e.side, `−${e.amount}`, e.crit ? 'dmg crit' : 'dmg');
+        if (e.absorbed && !e.amount) bigText('BLOCKED!', '#5ef1ff');
+        setHP(e.side, e.hp);
+        if (BT.b.f[e.side].shield === 0) $('#bub' + e.side).classList.remove('on');
+        await sleep(950); break;
+      }
+      case 'heal':   { if (e.amount) { Sound.heal(); floatNum(e.side, `+${e.amount}`, 'heal'); particles(e.side, ['💚', '✨'], 6); setHP(e.side, e.hp); await sleep(700); } break; }
+      case 'shield': { Sound.shield(); $('#bub' + e.side).classList.add('on'); floatNum(e.side, `🛡 +${e.amount}`, 'info'); await sleep(700); break; }
+      case 'dodge':  { Sound.whoosh(); floatNum(e.side, '💨 dodge ready', 'info'); await sleep(600); break; }
+      case 'charge': { Sound.power(); anim($('#f' + e.side), 'power'); floatNum(e.side, `⚡ +${e.amount}`, 'info'); await sleep(600); break; }
+      case 'weak':   { floatNum(e.side, e.why === 'soak' ? `💧 soaked −${e.amount}` : `🤭 giggly −${e.amount}`, 'info'); await sleep(600); break; }
+      case 'burn':   { Sound.fire(); floatNum(e.side, '🔥 burning', 'info'); refreshStatus(); await sleep(600); break; }
+      case 'burnTick': { Sound.fire(); particles(e.side, '🔥', 7); floatNum(e.side, `🔥 −${e.amount}`, 'dmg'); setHP(e.side, e.hp); setLog(`<b>${NAME(e.side)}</b> is burning!`); await sleep(900); break; }
+      case 'thorns': { floatNum(e.side, `🌵 −${e.amount}`, 'dmg'); setHP(e.side, e.hp); await sleep(600); break; }
+      case 'recoil': { anim($('#f' + e.side), 'hit'); floatNum(e.side, `−${e.amount}`, 'dmg'); setHP(e.side, e.hp); await sleep(600); break; }
+      case 'ko':     { if (e.why === 'time') setLog('Time! Most HP left wins.'); break; }
+      case 'overtime': { Sound.zap(); bigText('OVERTIME! +3 DMG', '#ff9a1f'); setLog('Overtime! Every attack now does <b>+3</b> damage.'); await sleep(1500); break; }
+      case 'turn':   { setTopsy(false); break; }
+    }
+    refreshStatus();
+  }
+  setTopsy(false);
+}
+
+async function finishBattle() {
+  const w = BT.b.winner, l = 1 - w, d = [sideData(0), sideData(1)];
+  Sound.dizzy(); anim($('#f' + l), 'dizzy');
+  $('#fw' + l).insertAdjacentHTML('beforeend', '<div class="dizzy-stars">💫</div>');
+  bigText('K.O.!', '#ff5fa2');
+  await sleep(1300);
+  const solo = isSolo(), floor = solo ? BT.sides[1].npc : -1;
+  const events = solo ? [Logic.applySoloResult(S, BT.sides[0], floor, w === 0, BT.sides[1].diff)] : Logic.applyBattleResult(S, BT.sides, w);
+  persist();
+  anim($('#f' + w), 'celebrate');
+  const pill = $('#turnpill'); pill.style.setProperty('--kc', d[w].kid.color); pill.innerHTML = `<small>WINNER</small>🏆 ${esc(d[w].mon.name)}`;
+  $('#calc').innerHTML = ''; $('#die').classList.add('hide');
+  const bar = $('#movebar'); bar.classList.remove('locked');
+  if (solo && w === 1) {   // lost to the computer: no confetti, friendly retry
+    Sound.miss(); bigText('DEFEATED', '#ff8fa3');
+    setLog(`<b>${esc(d[1].kid.name)}</b> wins this time. Level up, try new parts, and come back!`);
+    say('Good try! Try again');
+  } else {
+    Confetti.burst(); Sound.fanfare(); setTimeout(() => Sound.cheer(), 900);
+    bigText('VICTORY!', '#ffd36b');
+    setLog(`<b>${esc(d[w].mon.name)}</b> wins! Good fight, <b>${esc(d[l].mon.name)}</b>.`);
+    say(`${d[w].mon.name} wins!`);
+  }
+  if (solo) {
+    const ev = events[0], hasNext = w === 0 && floor + 1 < CONFIG.npcs.length;
+    bar.innerHTML = `<div class="result">
+      <div class="panel res" ${kidStyle(d[0].kid)}>${w === 0 ? '🏆' : '💪'} ${esc(d[0].kid.name)}<div class="big">+${ev.gained} ⭐</div>${ev.firstClear ? `<div class="psub">includes +${CONFIG.solo.stars.firstClear} first clear</div>` : ''}</div>
+      ${hasNext ? '<button class="btn go huge" data-act="nextFloor">Floor ${floor + 2} ➜</button>' : ''}
+      <button class="btn ${w === 1 ? 'go huge' : ''}" data-act="rematch">${w === 1 ? 'Try again' : 'Fight again'}</button>
+      <button class="btn gray" data-act="tower">🗼 Tower</button></div>`;
+  } else bar.innerHTML = `<div class="result">
+      <div class="panel res" ${kidStyle(d[w].kid)}>🏆 ${esc(d[w].kid.name)}<div class="big">+${events[w].gained} ⭐</div></div>
+      <div class="panel res" ${kidStyle(d[l].kid)}>💪 ${esc(d[l].kid.name)}<div class="big">+${events[l].gained} ⭐</div></div>
+      <button class="btn go huge" data-act="rematch">Rematch</button>
+      <button class="btn gray" data-act="home">Home</button></div>`;
+  await sleep(2400);
+  for (const ev of (solo ? events : [events[w], events[l]])) {
+    const kid = getKid(ev.kidId), mon = Logic.findMonster(S, ev.kidId, ev.monId);
+    if (ev.firstClear) {
+      const n = CONFIG.npcs[ev.floor];
+      Sound.fanfare(); Confetti.burst(120); say(ev.champion ? 'Tower champion!' : `Floor ${ev.floor + 1} cleared!`);
+      await popup(ev.champion
+        ? `<h2>TOWER CHAMPION</h2><div class="pmon">${monsterSVG(mon, { grow: true })}</div><div class="ptext">${kid.avatar} ${esc(kid.name)} beat ${esc(n.name)}!</div><div class="psub">All ${CONFIG.npcs.length} floors cleared 🏆</div>`
+        : `<h2>FLOOR ${ev.floor + 1} CLEARED</h2><div class="pmon">${monsterSVG(Logic.npcMonster(ev.floor + 1, BT.sides[1].diff), { still: true })}</div>
+           <div class="ptext">Next up: ${CONFIG.npcs[ev.floor + 1].avatar} ${esc(CONFIG.npcs[ev.floor + 1].name)}</div><div class="psub">+${CONFIG.solo.stars.firstClear} bonus ⭐ for the first clear</div>`, kid.color);
+    }
+    if (ev.newLevel > ev.oldLevel) {
+      Sound.fanfare(); Confetti.burst(80); say(`${mon.name} reached level ${ev.newLevel}`);
+      await popup(`<h2>LEVEL UP</h2><div class="pmon">${monsterSVG(mon, { grow: true })}</div>
+        <div class="ptext">${esc(mon.name)} → Level ${ev.newLevel}</div><div class="psub">+${CONFIG.hpPerLevel} max HP${ev.newLevel === CONFIG.crownLevel ? ' · earned a crown 👑' : ''}</div>`, kid.color);
+    }
+    if (ev.newRank !== ev.oldRank) {
+      Sound.fanfare(); say(`${kid.name} is now a ${ev.newRank}`);
+      await popup(`<h2>RANK UP</h2><div class="ptext" style="font-size:clamp(30px,4vw,56px)">${kid.avatar} ${esc(kid.name)}</div><div class="ptext">${ev.oldRank} → <span style="color:#ffd36b">${ev.newRank}</span></div>`, kid.color);
+    }
+    for (const np of ev.newParts) {
+      Sound.sparkle(); setTimeout(() => Sound.fanfare(), 200); say(`New part for ${kid.name}`);
+      const p = Logic.partDef(np.slot, np.id);
+      const demo = { ...mon, parts: { ...mon.parts, [np.slot]: np.id } };
+      await popup(`<h2>NEW PART</h2><div class="pmon">${monsterSVG(demo)}</div>
+        <div class="ptext">${CONFIG.slots.find(s => s.id === np.slot || (np.slot === 'pattern' && s.id === 'paint')).icon} ${p.name}</div>
+        <div class="psub">${p.move ? `${p.move.icon} ${Logic.moveName(p.move, mon.element)}: ${Logic.describeMove(p.move, mon.element)}` : esc(Logic.partInfo(np.slot, p, mon.element) || 'New look!')}</div>
+        <div class="psub">Unlocked for ${kid.avatar} ${esc(kid.name)}</div>`, kid.color);
+    }
+  }
+  BT.busy = false;
+}
+
+/* =====================================================================
+   11. PARENT MENU (hold P for 3 seconds, or press-and-hold the title)
+   ===================================================================== */
+function openParent() {
+  const layer = $('#parent');
+  layer.innerHTML = `<div class="parent-panel">
+    <h2>Parent menu</h2>
+    <div class="row">
+      <label><input type="checkbox" id="pSound" ${S.settings.sound ? 'checked' : ''}> Sound</label>
+      <label><input type="checkbox" id="pVoice" ${S.settings.voice ? 'checked' : ''}> Voice (reads turns &amp; results aloud)</label>
+    </div>
+    <table>${S.kids.map(k => `<tr>
+      <td style="width:40px;font-size:26px">${k.avatar}</td>
+      <td><input type="text" data-pname="${k.id}" value="${esc(k.name)}" maxlength="12"></td>
+      <td>⭐ ${k.totalStars} · ${Logic.rankFor(k.totalStars)} · ${k.monsters.length} monster(s)</td>
+      <td><button class="danger" data-preset="${k.id}">Reset</button></td></tr>`).join('')}</table>
+    <div class="row">
+      <button id="pExport">Export backup (download .json)</button>
+      <button id="pImport">Import backup…</button>
+      <button id="pSetup">Kid setup screen (avatars & colors)</button>
+    </div>
+    <div class="row"><button id="pClose" style="font-weight:bold">Done</button>
+      <small>Save data lives in this browser (localStorage). Export now and then so clearing the browser doesn't lose progress.</small></div>
+  </div>`;
+  layer.classList.add('show');
+  $('#pSound').onchange = e => { S.settings.sound = e.target.checked; persist(); };
+  $('#pVoice').onchange = e => { S.settings.voice = e.target.checked; persist(); if (!e.target.checked && window.speechSynthesis) speechSynthesis.cancel(); };
+  layer.querySelectorAll('[data-pname]').forEach(inp => inp.oninput = () => { getKid(inp.dataset.pname).name = inp.value.trim() || 'Player'; persist(); });
+  layer.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+    const k = getKid(b.dataset.preset);
+    if (confirm(`Reset ${k.name}? This deletes their monsters and stars.`)) { Logic.resetKid(S, k.id); persist(); openParent(); }
+  });
+  $('#pExport').onclick = () => {
+    const blob = new Blob([Store.exportJSON(S)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `monster-maker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('#pImport').onclick = () => $('#importFile').click();
+  $('#pSetup').onclick = () => { closeParent(); renderSetup(); };
+  $('#pClose').onclick = closeParent;
+}
+function closeParent() { $('#parent').classList.remove('show'); $('#parent').innerHTML = ''; if (!B && !BT && !P) renderHome(); }
+$('#importFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = Store.importJSON(reader.result);
+      if (!confirm('Replace ALL current progress with this backup?')) return;
+      S = data; S.setupDone = true; persist(); B = BT = P = null; openParent();
+    } catch (err) { alert('That file is not a Monster Maker backup.\n' + err.message); }
+  };
+  reader.readAsText(file); e.target.value = '';
+});
+
+/* =====================================================================
+   12. INPUT WIRING (all taps go through ACTIONS)
+   ===================================================================== */
+const ACTIONS = {
+  home()        { BT = null; P = null; B = null; Sound.click(); renderHome(); },
+  setAvatar(d)  { getKid(d.kid).avatar = d.v; persist(); Sound.pop(); renderSetup(); },
+  setKidColor(d){ getKid(d.kid).color = d.v; persist(); Sound.pop(); renderSetup(); },
+  finishSetup() { S.setupDone = true; persist(); Sound.fanfare(); renderHome(); },
+  openLair(d)   { Sound.click(); renderLair(d.kid); },
+  newMonster(d) { Sound.click(); openBuilder(d.kid, null, 'lair'); },
+  editMonster(d){ Sound.click(); openBuilder(d.kid, d.mon, 'lair'); },
+  async askDelete(d) {
+    const kid = getKid(d.kid), m = Logic.findMonster(S, d.kid, d.mon);
+    if (await confirmPopup(`<h2>Delete monster?</h2><div class="pmon">${monsterSVG(m)}</div><div class="ptext">${esc(m.name)}</div>
+        <div class="psub">Its stars stay with ${esc(kid.name)} (unlocked parts are kept).</div>`, kid.color)) {
+      Logic.deleteMonster(S, d.kid, d.mon); persist(); Sound.miss();
+    }
+    renderLair(d.kid);
+  },
+  tab(d)        { B.tab = d.v; Sound.click(); renderBuilder(); },
+  pickColor(d)  { B.draft.color = d.v; B.draft.element = Logic.elementOfColor(d.v); Sound.pop(); updatePreview(true); renderOptions(); },
+  pickPart(d)   { B.draft.parts[d.slot] = d.v; Sound.pop(); updatePreview(true); renderOptions(); },
+  randName()    { B.draft.name = Logic.randomName(Math.random); $('#monName').value = B.draft.name; Sound.pop(); },
+  randMonster() { const r = Logic.randomMonster(getKid(B.kidId), Math.random);
+                  B.draft = { ...r, name: B.draft.name || r.name, stars: B.draft.stars }; Sound.whoosh(); updatePreview(true); renderOptions(); },
+  builderDone() { builderDone(); },
+  builderBack() { const { kidId, returnTo } = B; B = null; Sound.click(); if (returnTo === 'pick') renderPick(); else renderLair(kidId); },
+  startPick()   { Sound.click(); startPick(); },
+  pickKid(d)    { Sound.click(); pickKid(d.kid); },
+  pickUnkid()   { P.kidId = null; Sound.click(); renderPick(); },
+  pickBack()    { P = { stage: 0, sides: [], kidId: null }; Sound.click(); renderPick(); },
+  chooseMon(d)  { Sound.click(); chooseMon(d.kid, d.mon); },
+  move(d)       { if (!isNpcTurn()) doMove(Number(d.i)); },
+  startSolo()   { Sound.click(); P = { mode: 'solo', stage: 0, sides: [], kidId: null }; renderPick(); },
+  fight(d)      { Sound.click(); startBattle([P.sides[0], { npc: Number(d.floor), diff: getKid(P.sides[0].kidId).difficulty }]); },
+  nextFloor()   { if (BT && !BT.busy) { Sound.click(); startBattle([BT.sides[0], { ...BT.sides[1], npc: BT.sides[1].npc + 1 }]); } },
+  setDiff(d)    { getKid(P.sides[0].kidId).difficulty = d.d; persist(); Sound.pop(); renderTower(); },
+  tower()       { if (BT && BT.busy) return; BT = null; Sound.click(); if (P && P.sides[0]) renderTower(); else renderHome(); },
+  towerBack()   { P.sides = []; P.kidId = null; Sound.click(); renderPick(); },
+  fullscreen()  { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); },
+  rematch()     { if (BT && !BT.busy) { Sound.click(); startBattle(BT.sides); } },
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || !app.contains(el)) return;
+  e.stopPropagation();
+  const fn = ACTIONS[el.dataset.act];
+  if (fn) fn(el.dataset, el);
+});
+document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
+document.addEventListener('click', () => Sound.unlock(), { once: true });   // iPad Safari wants a full tap
+
+// parent menu: hold P for 3 s...
+let holdTimer = null;
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() !== CONFIG.parentKey || e.repeat || e.target.tagName === 'INPUT') return;
+  clearTimeout(holdTimer); holdTimer = setTimeout(openParent, CONFIG.parentHoldMs);
+});
+document.addEventListener('keyup', e => { if (e.key.toLowerCase() === CONFIG.parentKey) clearTimeout(holdTimer); });
+// ...or press and hold the title for 3 s
+app.addEventListener('pointerdown', e => {
+  if (!e.target.closest('[data-hold="parent"]')) return;
+  clearTimeout(holdTimer); holdTimer = setTimeout(openParent, CONFIG.parentHoldMs);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => app.addEventListener(ev, () => { if (!$('#parent').classList.contains('show')) clearTimeout(holdTimer); }));
+
+
+/* =====================================================================
+   13. START
+   ===================================================================== */
+if (S.setupDone) renderHome(); else renderSetup();
+
+/* =====================================================================
+   14. INSTALLABLE APP (PWA) — only when served from a website.
+   Double-clicking index.html on a laptop skips this, so nothing breaks.
+   ===================================================================== */
+if (/^https?:$/.test(location.protocol)) {
+  const link = document.createElement('link'); link.rel = 'manifest'; link.href = 'manifest.webmanifest'; document.head.appendChild(link);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // offline play
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the browser to keep saves
+}
+</script>
+</body>
+</html>

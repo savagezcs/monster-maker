@@ -1,6 +1,6 @@
 // Monster Maker offline helper. Lets the game open with no internet once it has been opened once.
 // When you upload a new index.html, bump VERSION so tablets pick up the update.
-const VERSION = 'mm-v3';
+const VERSION = 'mm-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

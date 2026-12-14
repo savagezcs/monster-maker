@@ -189,7 +189,7 @@ b { color:#fff; }
 .fwrap { position:relative; flex:1; min-height:0; width:100%; display:flex; justify-content:center; }
 .fighter { height:100%; display:flex; justify-content:center; align-items:flex-end; }
 .fighter svg { height:100%; width:auto; overflow:visible; filter:drop-shadow(0 10px 14px rgba(0,0,0,.5)); }
-.fighter .flip { height:100%; display:flex; justify-content:center; }
+.fighter .flip { height:100%; display:flex; justify-content:center; align-items:flex-end; }
 .s1 .fighter .flip { transform:scaleX(-1); }
 .bubble { position:absolute; left:50%; bottom:2%; width:min(20vw,46vh); aspect-ratio:1; transform:translateX(-50%) scale(0); border-radius:50%;
   background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(94,241,255,.12) 45%, rgba(94,241,255,.25) 70%, rgba(94,241,255,.5));
@@ -1155,7 +1155,9 @@ function monsterSVG(m, opts = {}) {
   const c = { main: m.color, dark: shade(m.color, -0.32), light: shade(m.color, 0.55), fill: `url(#g${u})` };
   const p = m.parts, ex = ART.extra[p.extra] || ART.extra.none;
   const level = opts.level || Logic.levelFor(m.stars || 0);
-  const grow = opts.grow ? `style="transform:scale(${Logic.growFor(level)});transform-origin:50% 92%"` : '';
+  // grow: scale up from the feet (popups). fit: same size difference, but sized inside its box so crowns never poke out (battle).
+  const grow = opts.grow ? `style="transform:scale(${Logic.growFor(level)});transform-origin:50% 92%"`
+    : opts.fit ? `style="height:${(100 * Logic.growFor(level) / CONFIG.maxGrow).toFixed(1)}%"` : '';
   const body = ART.body[p.body](c);
   const arm = ART.arms[p.arms](c), leg = ART.legs[p.legs](c);
   return `<svg class="mon${opts.still ? ' still' : ''}" viewBox="0 -62 200 292" ${grow} xmlns="http://www.w3.org/2000/svg">` +
@@ -1479,7 +1481,7 @@ function startBattle(sides) {
       <div class="hpbar"><div class="hpghost" id="hpg${i}"></div><div class="hpfill" id="hp${i}"></div><div class="hptext" id="hpt${i}"></div></div>
       <div class="chips" id="chips${i}"></div></div>`; };
   const stage = (i) => `<div class="stage s${i}" style="--elc:${EL(d[i].mon.element).bg}">
-      <div class="fwrap" id="fw${i}"><div class="fighter" id="f${i}"><div class="flip">${monsterSVG(d[i].mon, { grow: true })}</div></div>
+      <div class="fwrap" id="fw${i}"><div class="fighter" id="f${i}"><div class="flip">${monsterSVG(d[i].mon, { fit: true })}</div></div>
         <div class="bubble" id="bub${i}"></div></div><div class="platform"></div></div>`;
   app.innerHTML = `<div class="hud">${pcard(0)}<div class="turnpill" id="turnpill"></div>${pcard(1)}</div>
     <div class="arena" id="arena">${stage(0)}

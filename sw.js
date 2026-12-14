@@ -1,6 +1,6 @@
 // Monster Maker offline helper. Lets the game open with no internet once it has been opened once.
 // When you upload a new index.html, bump VERSION so tablets pick up the update.
-const VERSION = 'mm-v4';
+const VERSION = 'mm-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,8 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const cache = await caches.open(VERSION);
       try {
-        const net = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 3000))]);
+        // no-cache = always ask the website if there is a newer game (skips the browser's 10-minute copy)
+        const net = await Promise.race([fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 3000))]);
         if (net.ok) cache.put('./index.html', net.clone());
         return net;
       } catch (_) {
